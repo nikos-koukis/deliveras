@@ -17,6 +17,9 @@ Everything between the port and Psila Alonia now looks as good as Plateia Georgi
   pedestrian street and car park.
 - **Day or night:** the start screen lets every rider keep the day, the night, or the changing sky of the city clock.
   It is remembered, and changes nothing for others.
+- **Engine sound:** recordings of two real mopeds, one idling and one riding. The revs climb and drop through four
+  gears, and fall when you let go of the gas. Up to four other riders are heard within 60 m.
+- **Mute:** a button at the top left, or `M`. It silences the whole game and is remembered.
 - **Loading screen:** shows in percent how much of the city has arrived and been drawn. When a download fails, it
   says so and offers another try.
 - **Night:** lamps in narrow streets and car parks, lights on the ferry, and a flashing lighthouse.

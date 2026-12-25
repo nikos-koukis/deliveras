@@ -32,6 +32,7 @@ export function releaseAll(): void {
 export interface ActionHandlers {
   onInteract: () => void;
   onHonk: () => void;
+  onMute: () => void;
   onShoutout: (index: number) => void;
   onOpenChat: () => void;
 }
@@ -55,6 +56,7 @@ export function listenToKeyboard(handlers: ActionHandlers): () => void {
     if (shoutout) handlers.onShoutout(Number(shoutout[1]) - 1);
     else if (event.code === 'KeyE') handlers.onInteract();
     else if (event.code === 'KeyH') handlers.onHonk();
+    else if (event.code === 'KeyM') handlers.onMute();
     else if (event.code === 'Enter') {
       event.preventDefault();
       handlers.onOpenChat();

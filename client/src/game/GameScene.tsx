@@ -16,6 +16,7 @@ import { Effects } from './Effects.tsx';
 import { QUALITY_LEVELS } from './quality.ts';
 import { isFastScreen } from './screen-rate.ts';
 import { NOTHING_DRAWN, settle, settledShare } from './settling.ts';
+import { EngineSounds } from './riders/EngineSounds.tsx';
 import { Headlight } from './riders/Headlight.tsx';
 import { LocalRider } from './riders/LocalRider.tsx';
 import { RemoteRiders } from './riders/RemoteRiders.tsx';
@@ -74,6 +75,7 @@ function City(): JSX.Element {
       <CameraRig />
       {me && spawn && <LocalRider key={me.id} rider={me} spawn={spawn} field={city.field} />}
       <RemoteRiders field={city.field} />
+      {me && <EngineSounds />}
       <Headlight />
       <Cars parked={city.world.cars} />
       <CarColliders />

@@ -1,12 +1,20 @@
 import { PROXIMITY_RADIUS } from '@deliveras/shared';
 import { countParts, LoadingStage } from '../state/loading.ts';
+import { Sound, useSettings } from '../state/settings.ts';
+import type { EngineMix } from './engine.ts';
 
-const HORN_FILE = `${import.meta.env.BASE_URL}sounds/scooter-horn.wav`;
+const FILES = { horn: 'scooter-horn.wav', engineIdle: 'engine-idle.wav', engineRun: 'engine-run.wav' } as const;
+type Recording = keyof typeof FILES;
 /** How loud the horn is from the saddle, and how much of its upper range is left near by and far away (Hz). */
 const HORN = { volume: 0.26, dullest: 900, brightest: 10_000 } as const;
 
+/** Engines glide to every new sound (seconds). */
+const GLIDE = 0.05;
+
 let context: AudioContext | null = null;
-let horn: AudioBuffer | null = null;
+/** Everything goes through this one, so that one switch mutes the game. */
+let master: GainNode | null = null;
+const recordings: Partial<Record<Recording, AudioBuffer>> = {};
 
 let preparation: Promise<void> | undefined;
 
@@ -21,18 +29,39 @@ export function prepareAudio(): Promise<void> {
 
 async function openAudio(): Promise<void> {
   try {
-    context = new AudioContext();
-    const response = await fetch(HORN_FILE);
-    if (!response.ok) throw new Error(`${HORN_FILE}: ${response.status}`);
-    horn = await context.decodeAudioData(await response.arrayBuffer());
+    const audio = new AudioContext();
+    const volume = (): number => (useSettings.getState().sound === Sound.Off ? 0 : 1);
+    const output = new GainNode(audio, { gain: volume() });
+    output.connect(audio.destination);
+    useSettings.subscribe(() => output.gain.setTargetAtTime(volume(), audio.currentTime, GLIDE));
+    context = audio;
+    master = output;
+    await Promise.all((Object.keys(FILES) as Recording[]).map((name) => loadRecording(audio, name)));
   } catch (error) {
-    console.warn('The horn stays silent:', error);
+    console.warn('The game stays silent:', error);
+  }
+}
+
+/** One that is missing leaves the others alone. */
+async function loadRecording(audio: AudioContext, name: Recording): Promise<void> {
+  try {
+    const response = await fetch(`${import.meta.env.BASE_URL}sounds/${FILES[name]}`);
+    if (!response.ok) throw new Error(`${FILES[name]}: ${response.status}`);
+    recordings[name] = await audio.decodeAudioData(await response.arrayBuffer());
+  } catch (error) {
+    console.warn('A sound is missing:', error);
   }
 }
 
 /** Browsers only allow sound after a user gesture: call this from the start button. */
 export function unlockAudio(): void {
   void context?.resume();
+}
+
+/** A recording that starts over at its end. */
+interface Loop {
+  source: AudioBufferSourceNode;
+  gain: GainNode;
 }
 
 interface Tone {
@@ -45,9 +74,9 @@ interface Tone {
 }
 
 function playTones(tones: readonly Tone[], cutoff = 4_000): void {
-  if (!context || context.state !== 'running') return;
+  if (!context || !master || context.state !== 'running') return;
   const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency: cutoff });
-  filter.connect(context.destination);
+  filter.connect(master);
   let last: OscillatorNode | undefined;
   for (const { type, frequency, endFrequency, start, duration, volume } of tones) {
     const from = context.currentTime + start;
@@ -69,15 +98,64 @@ function playTones(tones: readonly Tone[], cutoff = 4_000): void {
 /** A recording of a real motorbike horn, fading out with distance (metres). */
 export function playHorn(distance: number): void {
   const nearness = 1 - distance / PROXIMITY_RADIUS;
-  if (nearness <= 0 || !context || !horn || context.state !== 'running') return;
+  const { horn } = recordings;
+  if (nearness <= 0 || !context || !master || !horn || context.state !== 'running') return;
   const source = new AudioBufferSourceNode(context, { buffer: horn });
   // Distance also dulls the sound.
   const frequency = HORN.dullest + (HORN.brightest - HORN.dullest) * nearness ** 2;
   const filter = new BiquadFilterNode(context, { type: 'lowpass', frequency });
   const gain = new GainNode(context, { gain: HORN.volume * nearness ** 1.5 });
-  source.connect(filter).connect(gain).connect(context.destination);
+  source.connect(filter).connect(gain).connect(master);
   source.onended = () => gain.disconnect();
   source.start();
+}
+
+/** One engine that runs until it is stopped. */
+export interface EngineVoice {
+  /** `nearness` goes from 0 (out of earshot) to 1 (in the saddle). */
+  play: (mix: EngineMix, nearness: number) => void;
+  stop: () => void;
+}
+
+/** Null as long as there is nothing to play it with. */
+export function startEngine(): EngineVoice | null {
+  const { engineIdle, engineRun } = recordings;
+  if (!context || !master || !engineIdle || !engineRun) return null;
+  const audio = context;
+  const filter = new BiquadFilterNode(audio, { type: 'lowpass', frequency: HORN.dullest });
+  const output = new GainNode(audio, { gain: 0 });
+  filter.connect(output).connect(master);
+  const [idle, run] = [engineIdle, engineRun].map((buffer) => {
+    const source = new AudioBufferSourceNode(audio, { buffer, loop: true });
+    const gain = new GainNode(audio, { gain: 0 });
+    source.connect(gain).connect(filter);
+    // Somewhere in the recording: engines that start together must not bang in step.
+    source.start(0, Math.random() * buffer.duration);
+    return { source, gain };
+  }) as [Loop, Loop];
+
+  const glide = (param: AudioParam, value: number): void => {
+    param.setTargetAtTime(value, audio.currentTime, GLIDE);
+  };
+  return {
+    play: (mix, nearness) => {
+      for (const [loop, { rate, volume }] of [
+        [idle, mix.idle],
+        [run, mix.run],
+      ] as const) {
+        glide(loop.source.playbackRate, rate);
+        glide(loop.gain.gain, volume);
+      }
+      glide(filter.frequency, HORN.dullest + (mix.cutoff - HORN.dullest) * nearness);
+      glide(output.gain, nearness ** 2);
+    },
+    stop: () => {
+      glide(output.gain, 0);
+      const end = audio.currentTime + GLIDE * 6;
+      for (const { source } of [idle, run]) source.stop(end);
+      idle.source.onended = () => output.disconnect();
+    },
+  };
 }
 
 export function playCrash(impact: number): void {

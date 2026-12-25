@@ -11,6 +11,7 @@ import { listenToKeyboard } from './input/controls.ts';
 import { honk, interact, send } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
+import { toggleSound } from './state/settings.ts';
 
 const GameScene = lazy(() => countParts(LoadingStage.Engine, 1)(import('./game/GameScene.tsx')));
 
@@ -64,6 +65,7 @@ export function App(): JSX.Element {
     return listenToKeyboard({
       onInteract: interact,
       onHonk: honk,
+      onMute: toggleSound,
       onShoutout: (index) => send(ClientMessage.Shoutout, { index }),
       onOpenChat: focusChat,
     });

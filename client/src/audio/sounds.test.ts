@@ -7,6 +7,8 @@ class FakeAudioContext {
   constructor() {
     FakeAudioContext.opened += 1;
   }
+  currentTime = 0;
+  destination = {};
   decodeAudioData(): Promise<object> {
     return Promise.resolve({});
   }
@@ -14,6 +16,16 @@ class FakeAudioContext {
     FakeAudioContext.resumed += 1;
     return Promise.resolve();
   }
+}
+
+class FakeGainNode {
+  static made: FakeGainNode[] = [];
+  gain: { value: number; setTargetAtTime: (value: number) => void };
+  constructor(_: unknown, { gain }: { gain: number }) {
+    this.gain = { value: gain, setTargetAtTime: (value) => (this.gain.value = value) };
+    FakeGainNode.made.push(this);
+  }
+  connect(): void {}
 }
 
 async function freshModules(): Promise<{ sounds: typeof import('./sounds.ts'); soundDone: () => number }> {
@@ -27,7 +39,11 @@ describe('sound while the city loads', () => {
   beforeEach(() => {
     FakeAudioContext.opened = 0;
     FakeAudioContext.resumed = 0;
+    FakeGainNode.made = [];
     vi.stubGlobal('AudioContext', FakeAudioContext);
+    vi.stubGlobal('GainNode', FakeGainNode);
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
@@ -47,11 +63,24 @@ describe('sound while the city loads', () => {
     expect(console.warn).not.toHaveBeenCalled();
   });
 
-  it('does not hold up the game when the horn is missing', async () => {
+  it('is muted and unmuted as a whole', async () => {
+    const { sounds } = await freshModules();
+    const { toggleSound } = await import('../state/settings.ts');
+    await sounds.prepareAudio();
+    const [master] = FakeGainNode.made;
+    expect(master!.gain.value).toBe(1);
+    toggleSound();
+    expect(master!.gain.value).toBe(0);
+    toggleSound();
+    expect(master!.gain.value).toBe(1);
+  });
+
+  it('does not hold up the game when the recordings are missing', async () => {
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
     const { sounds, soundDone } = await freshModules();
     await sounds.prepareAudio();
     expect(soundDone()).toBe(1);
+    expect(sounds.startEngine()).toBeNull();
     // The other sounds need no file.
     sounds.unlockAudio();
     expect(FakeAudioContext.resumed).toBe(1);

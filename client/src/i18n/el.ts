@@ -25,7 +25,7 @@ export const el = {
   loadingStages: {
     engine: 'Βάζουμε μπρος…',
     city: 'Φέρνουμε τους δρόμους…',
-    sound: 'Δοκιμάζουμε την κόρνα…',
+    sound: 'Ζεσταίνουμε τη μηχανή…',
     surfaces: 'Στρώνουμε άσφαλτο…',
     picture: 'Χτίζουμε τις πολυκατοικίες…',
   },
@@ -43,6 +43,7 @@ export const el = {
     { keys: 'H', action: 'κόρνα' },
     { keys: '1 2 3', action: 'ατάκες' },
     { keys: 'Enter', action: 'μήνυμα' },
+    { keys: 'M', action: 'σίγαση' },
   ],
 
   sea: 'ΘΑΛΑΣΣΑ',
@@ -54,6 +55,9 @@ export const el = {
   wallet: 'Τσέπη',
   deliveries: 'Παραδόσεις',
   online: 'Στον δρόμο',
+
+  mute: 'Σίγαση',
+  muteHint: 'Σίγαση (M)',
 
   phone: 'Κινητό στο τιμόνι',
   idleTitle: 'Καμία παραγγελία',
@@ -85,7 +89,8 @@ export const el = {
   qualityHint: 'Αν κολλάει η εικόνα, βάλε χαμηλά.',
   mapCredit: '© OpenStreetMap contributors',
   hornCredit: 'Κόρνα: Silbad (κομμένη)',
-  hornLicence: 'CC BY 4.0',
+  engineCredit: 'Μηχανή: BockelSound (κομμένη)',
+  soundLicence: 'CC BY 4.0',
 
   /** Boards over the ordinary shops. None of them may be a shop that a clue mentions. */
   shopSigns: [

@@ -4,7 +4,14 @@ import { Daytime } from './daytime.ts';
 export const Quality = { High: 'high', Low: 'low' } as const;
 export type Quality = (typeof Quality)[keyof typeof Quality];
 
-const STORAGE_KEYS = { quality: 'deliveras.quality', daytime: 'deliveras.daytime' } as const;
+export const Sound = { On: 'on', Off: 'off' } as const;
+export type Sound = (typeof Sound)[keyof typeof Sound];
+
+const STORAGE_KEYS = {
+  quality: 'deliveras.quality',
+  daytime: 'deliveras.daytime',
+  sound: 'deliveras.sound',
+} as const;
 
 /** What this computer chose last time, if it is still one of the options. */
 function storedChoice<T extends string>(key: string, options: Record<string, T>): T | undefined {
@@ -26,11 +33,12 @@ function store(key: string, choice: string): void {
 }
 
 /** Choices that belong to this computer, not to the shift. */
-export const useSettings = create<{ quality: Quality; daytime: Daytime }>()(() => ({
+export const useSettings = create<{ quality: Quality; daytime: Daytime; sound: Sound }>()(() => ({
   quality:
     storedChoice(STORAGE_KEYS.quality, Quality) ??
     (matchMedia('(pointer: coarse)').matches ? Quality.Low : Quality.High),
   daytime: storedChoice(STORAGE_KEYS.daytime, Daytime) ?? Daytime.Changing,
+  sound: storedChoice(STORAGE_KEYS.sound, Sound) ?? Sound.On,
 }));
 
 export function setQuality(quality: Quality): void {
@@ -41,4 +49,10 @@ export function setQuality(quality: Quality): void {
 export function setDaytime(daytime: Daytime): void {
   useSettings.setState({ daytime });
   store(STORAGE_KEYS.daytime, daytime);
+}
+
+export function toggleSound(): void {
+  const sound = useSettings.getState().sound === Sound.On ? Sound.Off : Sound.On;
+  useSettings.setState({ sound });
+  store(STORAGE_KEYS.sound, sound);
 }

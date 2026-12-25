@@ -27,7 +27,7 @@ export function Chat(): JSX.Element {
   return (
     <section
       aria-label={el.chatTitle}
-      className="absolute bottom-4 left-4 flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-7"
+      className="absolute bottom-4 left-4 flex w-[min(21rem,calc(100vw-2rem))] flex-col gap-2 max-md:bottom-7 max-sm:bottom-12"
     >
       <ul ref={list} aria-live="polite" className="flex max-h-40 flex-col gap-1 overflow-y-auto max-md:max-h-20">
         {lines.length === 0 && (

@@ -4,6 +4,7 @@ import { useGame } from '../state/game-store.ts';
 import { ActionPrompt } from './ActionPrompt.tsx';
 import { Chat } from './Chat.tsx';
 import { Compass } from './Compass.tsx';
+import { MuteButton } from './MuteButton.tsx';
 import { Phone } from './Phone.tsx';
 import { Wallet } from './Wallet.tsx';
 
@@ -14,6 +15,7 @@ export function Hud(): JSX.Element {
     <div className="pointer-events-none absolute inset-0 z-10 *:pointer-events-auto">
       <Compass />
       <Wallet />
+      <MuteButton />
       <Chat />
       <Suspense fallback={null}>
         <Phone />
