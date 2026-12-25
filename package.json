@@ -1,0 +1,44 @@
+{
+  "name": "deliveras",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "workspaces": [
+    "shared",
+    "server",
+    "client",
+    "scripts"
+  ],
+  "devDependencies": {
+    "@eslint/js": "10.0.1",
+    "@tailwindcss/vite": "4.3.5",
+    "@types/node": "24.19.5",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@types/three": "0.187.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "concurrently": "10.1.0",
+    "eslint": "10.16.0",
+    "eslint-plugin-react-hooks": "7.1.1",
+    "prettier": "3.10.2",
+    "tailwindcss": "4.3.5",
+    "tsx": "4.23.15",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.75.0",
+    "vite": "8.4.2",
+    "vitest": "5.1.2"
+  },
+  "scripts": {
+    "dev": "npm run build -w @deliveras/shared && concurrently --kill-others -n shared,server,client -c gray,green,blue \"npm:dev -w @deliveras/shared\" \"npm:dev -w @deliveras/server\" \"npm:dev -w @deliveras/client\"",
+    "build": "npm run build -w @deliveras/shared && npm run build -w @deliveras/server && npm run build -w @deliveras/client",
+    "start": "npm run start -w @deliveras/server",
+    "typecheck": "npm run build -w @deliveras/shared && tsc -p server && tsc -p client && tsc -p client/tsconfig.node.json && tsc -p scripts",
+    "test": "npm run build -w @deliveras/shared --silent && vitest run",
+    "lint": "eslint . && prettier --check .",
+    "format": "prettier --write .",
+    "world:build": "npm run build -w @deliveras/shared --silent && tsx scripts/build-patras.ts"
+  }
+}

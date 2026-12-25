@@ -1,0 +1,44 @@
+import { create } from 'zustand';
+import { Daytime } from './daytime.ts';
+
+export const Quality = { High: 'high', Low: 'low' } as const;
+export type Quality = (typeof Quality)[keyof typeof Quality];
+
+const STORAGE_KEYS = { quality: 'deliveras.quality', daytime: 'deliveras.daytime' } as const;
+
+/** What this computer chose last time, if it is still one of the options. */
+function storedChoice<T extends string>(key: string, options: Record<string, T>): T | undefined {
+  let stored: string | null = null;
+  try {
+    stored = localStorage.getItem(key);
+  } catch {
+    // Storage can be blocked; the default is fine then.
+  }
+  return Object.values(options).find((option) => option === stored);
+}
+
+function store(key: string, choice: string): void {
+  try {
+    localStorage.setItem(key, choice);
+  } catch {
+    // Then it simply lasts until the page closes.
+  }
+}
+
+/** Choices that belong to this computer, not to the shift. */
+export const useSettings = create<{ quality: Quality; daytime: Daytime }>()(() => ({
+  quality:
+    storedChoice(STORAGE_KEYS.quality, Quality) ??
+    (matchMedia('(pointer: coarse)').matches ? Quality.Low : Quality.High),
+  daytime: storedChoice(STORAGE_KEYS.daytime, Daytime) ?? Daytime.Changing,
+}));
+
+export function setQuality(quality: Quality): void {
+  useSettings.setState({ quality });
+  store(STORAGE_KEYS.quality, quality);
+}
+
+export function setDaytime(daytime: Daytime): void {
+  useSettings.setState({ daytime });
+  store(STORAGE_KEYS.daytime, daytime);
+}

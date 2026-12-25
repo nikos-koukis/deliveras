@@ -1,0 +1,38 @@
+{
+  "shops": [
+    { "id": "shop-maro", "kind": "shop", "type": "souvlaki", "name": "Το Πιτόγυρο της Μάρως", "street": "korinthou", "number": 45, "hint": "δίπλα στο καθαριστήριο", "cue": { "sign": "ΚΑΘΑΡΙΣΤΗΡΙΟ", "color": "#2c6e8f" } },
+    { "id": "shop-thomas", "kind": "shop", "type": "souvlaki", "name": "Σουβλάκια ο Θωμάς", "street": "gounari", "number": 31, "hint": "στη μεγάλη ανηφόρα, λίγο πριν τη Μαιζώνος" },
+    { "id": "shop-meltemi", "kind": "shop", "type": "coffee", "name": "Καφέ Μελτέμι", "street": "riga-feraiou", "number": 74, "hint": "πάνω στον πεζόδρομο, ένα στενό κάτω από την Πλατεία Γεωργίου" },
+    { "id": "shop-ntoumani", "kind": "shop", "type": "coffee", "name": "Φρέντο Ντουμάνι", "street": "agiou-andreou", "number": 109, "hint": "δίπλα στο ψιλικατζίδικο", "cue": { "sign": "ΨΙΛΙΚΑ", "color": "#c9502c" } },
+    { "id": "shop-boukia", "kind": "shop", "type": "pizza", "name": "Πίτσα Μπουκιά", "street": "kanakari", "number": 62, "hint": "απέναντι από το συνεργείο" },
+    { "id": "shop-fournos", "kind": "shop", "type": "pizza", "name": "Πιτσαρία ο Ξυλόφουρνος", "street": "tsamadou", "number": 71, "hint": "στον δρόμο που βγάζει Ψηλά Αλώνια" },
+    { "id": "shop-krepa", "kind": "shop", "type": "crepe", "name": "Κρέπα Κρεπάλη", "street": "agiou-nikolaou", "number": 32, "hint": "στον πεζόδρομο που κοιτάει το κάστρο" },
+    { "id": "shop-limani", "kind": "shop", "type": "crepe", "name": "Η Κρέπα του Λιμανιού", "street": "othonos-amalias", "number": 63, "hint": "φάτσα θάλασσα" }
+  ],
+  "houses": [
+    { "id": "house-maizonos-115", "kind": "house", "street": "maizonos", "number": 115, "hint": "δίπλα στο φαρμακείο", "cue": { "sign": "ΦΑΡΜΑΚΕΙΟ", "color": "#1f8a4c" }, "bell": "Παπαδόπουλος", "floor": "3ος όροφος" },
+    { "id": "house-maizonos-70", "kind": "house", "street": "maizonos", "number": 70, "hint": "απέναντι από τα συντριβάνια της Πλατείας Γεωργίου", "bell": "Αναγνωστοπούλου", "floor": "5ος όροφος" },
+    { "id": "house-maizonos-63", "kind": "house", "street": "maizonos", "number": 63, "hint": "κολλητά στο θέατρο Απόλλων", "bell": "Ζαφειρόπουλος", "floor": "ημιώροφος" },
+    { "id": "house-maizonos-23", "kind": "house", "street": "maizonos", "number": 23, "hint": "δίπλα στο βιβλιοπωλείο", "cue": { "sign": "ΒΙΒΛΙΟΠΩΛΕΙΟ", "color": "#7b4a9e" }, "bell": "Κωστοπούλου", "floor": "2ος όροφος" },
+    { "id": "house-korinthou-64", "kind": "house", "street": "korinthou", "number": 64, "hint": "κολλητά στο θέατρο Απόλλων, από την πάνω μεριά", "bell": "Μπακάλης", "floor": "1ος όροφος" },
+    { "id": "house-korinthou-133", "kind": "house", "street": "korinthou", "number": 133, "hint": "δίπλα στο κουρείο", "cue": { "sign": "ΚΟΥΡΕΙΟ", "color": "#a8322f" }, "bell": "Σταυρόπουλος", "floor": "4ος όροφος" },
+    { "id": "house-korinthou-11", "kind": "house", "street": "korinthou", "number": 11, "hint": "δίπλα στο ανθοπωλείο", "cue": { "sign": "ΑΝΘΟΠΩΛΕΙΟ", "color": "#c2417c" }, "bell": "Δημητρακοπούλου", "floor": "ισόγειο" },
+    { "id": "house-riga-91", "kind": "house", "street": "riga-feraiou", "number": 91, "hint": "πάνω στον πεζόδρομο, δίπλα στα οπτικά", "cue": { "sign": "ΟΠΤΙΚΑ", "color": "#24508f" }, "bell": "Νικολόπουλος", "floor": "3ος όροφος" },
+    { "id": "house-riga-142", "kind": "house", "street": "riga-feraiou", "number": 142, "hint": "στον πεζόδρομο, δίπλα στο ραφείο", "cue": { "sign": "ΡΑΦΕΙΟ", "color": "#5c5346" }, "bell": "Γκότσης", "floor": "2ος όροφος" },
+    { "id": "house-andreou-44", "kind": "house", "street": "agiou-andreou", "number": 44, "hint": "δίπλα στο ιχθυοπωλείο", "cue": { "sign": "ΙΧΘΥΟΠΩΛΕΙΟ", "color": "#1d7f9c" }, "bell": "Βλάχος", "floor": "1ος όροφος" },
+    { "id": "house-andreou-152", "kind": "house", "street": "agiou-andreou", "number": 152, "hint": "δίπλα στο σιδεράδικο", "cue": { "sign": "ΣΙΔΗΡΙΚΑ", "color": "#4a5563" }, "bell": "Χριστόπουλος", "floor": "2ος όροφος" },
+    { "id": "house-othonos-93", "kind": "house", "street": "othonos-amalias", "number": 93, "hint": "φάτσα θάλασσα, δίπλα στο καφενείο", "cue": { "sign": "ΚΑΦΕΝΕΙΟ", "color": "#7a4b23" }, "bell": "Καραμάνης", "floor": "4ος όροφος" },
+    { "id": "house-othonos-21", "kind": "house", "street": "othonos-amalias", "number": 21, "hint": "φάτσα θάλασσα, στην άκρη του λιμανιού", "bell": "Λιβέρης", "floor": "6ος όροφος" },
+    { "id": "house-kanakari-61", "kind": "house", "street": "kanakari", "number": 61, "hint": "πάνω από το συνεργείο", "cue": { "sign": "ΣΥΝΕΡΓΕΙΟ", "color": "#3d4148" }, "bell": "Μιχαλόπουλος", "floor": "1ος όροφος" },
+    { "id": "house-kanakari-134", "kind": "house", "street": "kanakari", "number": 134, "hint": "δίπλα στον φούρνο", "cue": { "sign": "ΦΟΥΡΝΟΣ", "color": "#c77a22" }, "bell": "Τσιμπούκη", "floor": "3ος όροφος" },
+    { "id": "house-karaiskaki-24", "kind": "house", "street": "karaiskaki", "number": 24, "hint": "δίπλα στο κρεοπωλείο", "cue": { "sign": "ΚΡΕΟΠΩΛΕΙΟ", "color": "#a32626" }, "bell": "Ρηγόπουλος", "floor": "2ος όροφος" },
+    { "id": "house-karaiskaki-91", "kind": "house", "street": "karaiskaki", "number": 91, "hint": "δίπλα στο φροντιστήριο", "cue": { "sign": "ΦΡΟΝΤΙΣΤΗΡΙΟ", "color": "#2f5aa8" }, "bell": "Αλεξοπούλου", "floor": "1ος όροφος" },
+    { "id": "house-gounari-57", "kind": "house", "street": "gounari", "number": 57, "hint": "στη μεγάλη ανηφόρα, δίπλα στο φαρμακείο", "cue": { "sign": "ΦΑΡΜΑΚΕΙΟ", "color": "#1f8a4c" }, "bell": "Πετρόπουλος", "floor": "5ος όροφος" },
+    { "id": "house-patreos-30", "kind": "house", "street": "patreos", "number": 30, "hint": "δίπλα στα παιχνίδια", "cue": { "sign": "ΠΑΙΧΝΙΔΙΑ", "color": "#d98a00" }, "bell": "Γεωργίου", "floor": "3ος όροφος" },
+    { "id": "house-gerokostopoulou-59", "kind": "house", "street": "gerokostopoulou", "number": 59, "hint": "στην ανηφόρα πάνω από την Πλατεία Γεωργίου", "bell": "Σωτηροπούλου", "floor": "2ος όροφος" },
+    { "id": "house-nikolaou-79", "kind": "house", "street": "agiou-nikolaou", "number": 79, "hint": "εκεί που τελειώνει ο δρόμος, κάτω από το κάστρο", "bell": "Κατσαρός", "floor": "ισόγειο" },
+    { "id": "house-kolokotroni-42", "kind": "house", "street": "kolokotroni", "number": 42, "hint": "δίπλα στον φούρνο", "cue": { "sign": "ΦΟΥΡΝΟΣ", "color": "#c77a22" }, "bell": "Φωτόπουλος", "floor": "4ος όροφος" },
+    { "id": "house-alonion-15", "kind": "house", "street": "ypsilon-alonion", "number": 15, "hint": "με θέα τους φοίνικες στα Ψηλά Αλώνια", "bell": "Διαμαντοπούλου", "floor": "3ος όροφος" },
+    { "id": "house-miaouli-100", "kind": "house", "street": "miaouli", "number": 100, "hint": "πάνω στην πλατεία, στα Ψηλά Αλώνια", "bell": "Λαμπρόπουλος", "floor": "2ος όροφος" }
+  ]
+}

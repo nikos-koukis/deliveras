@@ -1,0 +1,122 @@
+# deliveras.fun
+
+A 3D multiplayer delivery game in the browser. You ride a papaki through central Patras and find the
+address from text clues, street signs and house numbers. There is no minimap and no GPS: a compass shows
+where the sea (north) and the castle (south) are, and that is all. The streets are the real ones, with traffic,
+traffic lights and a day that turns into night. You can also pick day or night before the shift starts.
+
+## Run it
+
+Needs Node 22.12 or newer.
+
+```sh
+npm install
+npm run dev
+```
+
+Open <http://localhost:5173>. Open a second tab to see another rider. `npm run dev` starts three things: a
+watcher for the shared types, the game server on port 2567 and the client on port 5173. `Ctrl+C` stops all of
+them.
+
+## Controls
+
+| Key             | Action                                    |
+| --------------- | ----------------------------------------- |
+| `WASD` / arrows | Ride                                      |
+| `Space`         | Brake and drift                           |
+| `E`             | Accept an order, pick it up, hand it over |
+| `H`             | Horn                                      |
+| `1` `2` `3`     | Shoutouts                                 |
+| `Enter` / `Esc` | Write a message / leave the chat          |
+
+The game needs a keyboard. The page fits a phone screen, but there are no touch controls.
+
+If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen.
+
+## How a delivery works
+
+1. An offer appears on the phone and stays for 25 seconds. `E` accepts it.
+2. Ride to the shop. The glowing zone at the door appears only within 15 m, so you have to read the signs.
+3. `E` inside the zone picks up the food. The heat timer starts, and crashes damage the food.
+4. Find the house and press `E`. You get the base pay plus a tip for hot, intact food.
+
+Timings and money are in `ORDER_TUNING` in [shared/src/order-rules.ts](shared/src/order-rules.ts).
+
+## Scripts
+
+| Command               | What it does                                              |
+| --------------------- | --------------------------------------------------------- |
+| `npm run dev`         | Server and client with live reload                        |
+| `npm run build`       | Type-checks and builds `shared`, `server` and `client`    |
+| `npm start`           | Runs the built game server (it does not serve the client) |
+| `npm test`            | All tests                                                 |
+| `npm run typecheck`   | Type-checks every package                                 |
+| `npm run lint`        | ESLint and Prettier                                       |
+| `npm run world:build` | Rebuilds the city data                                    |
+
+To host it, serve `client/dist` from any static host and run `npm start` where WebSockets can reach it.
+
+| Variable          | Used by          | Default                                    |
+| ----------------- | ---------------- | ------------------------------------------ |
+| `PORT`            | Server           | `2567`                                     |
+| `VITE_SERVER_URL` | Client, at build | Port 2567 on the host that serves the page |
+
+## The city
+
+The game reads [shared/data/patras-world.json](shared/data/patras-world.json), built from OpenStreetMap: real
+streets, building footprints, squares, parks, coast, railway, churches, car parks, trees and traffic lights.
+Traffic signs follow from it too: which streets are one-way, which street is wider at a crossing. Facades,
+background shops, parked cars and the people and house numbers in
+[shared/data/patras-pois.json](shared/data/patras-pois.json) are invented.
+
+You can ride from the port to Psila Alonia. Around that, plain buildings and hills hide the edge of the map.
+
+To rebuild it from fresh map data:
+
+1. Run this query on [Overpass Turbo](https://overpass-turbo.eu) and export it as GeoJSON to
+   `scripts/data/patras.geojson` (ignored by git):
+
+   ```text
+   [out:json][timeout:90][bbox:38.2350,21.7220,38.2550,21.7480];
+   (way["highway"~"^(residential|living_street|unclassified|tertiary|secondary|primary|trunk|service|pedestrian|footway|steps|tertiary_link|secondary_link|primary_link)$"];
+    way["building"];
+    relation["building"]["type"="multipolygon"];
+    way["place"="square"];
+    way["leisure"~"^(park|garden|playground|pitch)$"];
+    relation["leisure"~"^(park|garden)$"];
+    way["landuse"];
+    way["natural"~"^(coastline|wood|scrub|grassland|beach|water)$"];
+    way["man_made"~"^(pier|breakwater|quay|lighthouse|tower)$"];
+    way["historic"]; relation["historic"];
+    way["amenity"~"^(fountain|theatre|place_of_worship|parking)$"];
+    relation["amenity"="place_of_worship"];
+    way["railway"~"^(rail|narrow_gauge)$"];
+    node["highway"="traffic_signals"];
+    node["natural"="tree"];);
+   out geom;
+   ```
+
+2. Run `npm run world:build`. It stops with a list of problems if the result could not be played, for example
+   because a street in `patras-pois.json` is missing or a crossing has no room for a street sign.
+
+Without the GeoJSON file, `npm run world:build` **replaces the real city** with a small generated grid.
+
+The map data is under the [ODbL](https://www.openstreetmap.org/copyright), so the credit line at the bottom of
+the game has to stay. All sources are in [docs/credits.md](docs/credits.md).
+
+## Look at a certain hour
+
+In development, `http://localhost:5173/?ora=21.5` freezes your sky at 21:30. Traffic and other riders are not
+affected.
+
+## Structure
+
+| Folder    | Contents                                                                          |
+| --------- | --------------------------------------------------------------------------------- |
+| `shared`  | Types, message names, order rules and the city data                               |
+| `server`  | Colyseus room: orders, wallet, chat range, movement checks and traffic            |
+| `client`  | React, React Three Fiber and Rapier. Every Greek UI string is in `src/i18n/el.ts` |
+| `scripts` | City builder: the generated grid and the OpenStreetMap importer                   |
+
+The server decides orders, payment and who hears a message, and it rejects impossible movement. Physics runs in
+each browser, so the server has to trust the crashes a client reports.

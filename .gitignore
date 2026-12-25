@@ -1,0 +1,14 @@
+node_modules/
+dist/
+*.tsbuildinfo
+.output/
+.team/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+# Raw OpenStreetMap exports are large and licensed separately (ODbL)
+scripts/data/*.geojson
+# Full-size vehicle downloads; the game uses the small copies in client/public/models
+assets/raw/
