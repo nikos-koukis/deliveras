@@ -61,7 +61,7 @@ export function Speakers(): JSX.Element {
   // Both at once would not fit above the buttons of a phone.
   if (problem) {
     return (
-      <p role="alert" className="max-w-56 rounded bg-bad px-2.5 py-1.5 text-xs font-semibold text-white">
+      <p role="alert" className="max-w-56 rounded bg-bad low:max-w-68 px-2.5 py-1.5 text-xs font-semibold text-white">
         {el.micProblems[problem]}
       </p>
     );

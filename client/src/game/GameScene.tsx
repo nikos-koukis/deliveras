@@ -2,18 +2,19 @@ import { DEFAULT_SCOOTER_COLOR } from '@deliveras/shared';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { Suspense, use, useRef, useState, type JSX } from 'react';
+import { Suspense, use, useDeferredValue, useRef, useState, type JSX } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { prepareAudio } from '../audio/sounds.ts';
 import { el } from '../i18n/el.ts';
-import { useGame } from '../state/game-store.ts';
+import { Phase, useGame } from '../state/game-store.ts';
 import { finishLoading, LoadingStage, reportLoading, useLoading } from '../state/loading.ts';
 import { useSettings } from '../state/settings.ts';
 import { Daylight } from './atmosphere/Daylight.tsx';
 import { CameraRig } from './CameraRig.tsx';
 import { OrderZone } from './OrderZone.tsx';
 import { Effects } from './Effects.tsx';
-import { QUALITY_LEVELS } from './quality.ts';
+import { QUALITY_LEVELS, type QualityLevel } from './quality.ts';
+import { FULL_RESOLUTION, lowerResolution, raiseResolution, type Resolution } from './resolution.ts';
 import { isFastScreen } from './screen-rate.ts';
 import { NOTHING_DRAWN, settle, settledShare } from './settling.ts';
 import { EngineSounds } from './riders/EngineSounds.tsx';
@@ -30,10 +31,6 @@ import { loadCity } from './world/world-data.ts';
 /** Physics runs first, so the camera and labels always see this frame's positions. */
 const PHYSICS_PRIORITY = -50;
 
-/** Resolution is what the picture costs most, so it is what gives way when frames come late. */
-const PIXEL_RATIO = { min: 1, step: 0.25 } as const;
-/** After this many reductions the resolution no longer goes back up, so it cannot swing for ever. */
-const MAX_REDUCTIONS = 3;
 /** Lowers the resolution under the first frame rate and raises it above the second. */
 const frameRateBounds = (): [lower: number, upper: number] => (isFastScreen() ? [75, 110] : [50, 58]);
 
@@ -59,13 +56,12 @@ function Rehearsal(): JSX.Element {
   );
 }
 
-function City(): JSX.Element {
+function City({ level }: { level: QualityLevel }): JSX.Element {
   // All downloads start before the first `use` waits for one of them.
   const [cityLoad, surfacesLoad, audioLoad] = [loadCity(), loadSurfaces(), prepareAudio()];
   const city = use(cityLoad);
   const surfaces = use(surfacesLoad);
   use(audioLoad);
-  const level = useSettings((state) => QUALITY_LEVELS[state.quality]);
   const me = useGame((state) => state.me);
   const spawn = useGame((state) => state.spawn);
   return (
@@ -87,37 +83,44 @@ function City(): JSX.Element {
 
 /** Full-screen 3D Patras. Loaded lazily: three.js and Rapier are most of the bundle. */
 export default function GameScene(): JSX.Element {
-  const { maxPixelRatio, hasEffects } = useSettings((state) => QUALITY_LEVELS[state.quality]);
+  // Changing the level takes a moment of hard work. The button must show the choice before that starts.
+  const quality = useDeferredValue(useSettings((state) => state.quality));
   const isReady = useLoading((state) => state.isReady);
-  const [resolution, setResolution] = useState({ reduction: 0, timesReduced: 0 });
-  const sharpest = Math.max(PIXEL_RATIO.min, Math.min(maxPixelRatio, devicePixelRatio));
-  const reduce = (): void =>
-    setResolution((now) =>
-      now.reduction >= sharpest - PIXEL_RATIO.min
-        ? now
-        : { reduction: now.reduction + PIXEL_RATIO.step, timesReduced: now.timesReduced + 1 },
-    );
-  const restore = (): void =>
-    setResolution((now) =>
-      now.reduction === 0 || now.timesReduced >= MAX_REDUCTIONS
-        ? now
-        : { ...now, reduction: Math.max(0, now.reduction - PIXEL_RATIO.step) },
-    );
+  const isRiding = useGame((state) => state.phase === Phase.Riding);
+  const level = QUALITY_LEVELS[quality];
+  const sharpest = Math.max(1, Math.min(level.maxPixelRatio, devicePixelRatio));
+  const room = Math.max(0, sharpest - level.minPixelRatio);
+
+  // The view over the whole city is heavier than any street. What it cost says nothing about the ride,
+  // and what one level cost says nothing about the other, so each of them starts sharp.
+  const occasion = `${quality}-${isRiding ? 'ride' : 'overview'}`;
+  const [settled, setSettled] = useState({ occasion, resolution: FULL_RESOLUTION });
+  const resolution = settled.occasion === occasion ? settled.resolution : FULL_RESOLUTION;
+  const change = (step: (now: Resolution) => Resolution): void =>
+    setSettled((now) => ({
+      occasion,
+      resolution: step(now.occasion === occasion ? now.resolution : FULL_RESOLUTION),
+    }));
   return (
     <div role="img" aria-label={el.canvasLabel} className="absolute inset-0">
       <Canvas
         shadows="percentage"
-        dpr={Math.max(PIXEL_RATIO.min, sharpest - resolution.reduction)}
+        dpr={sharpest - resolution.reduction}
         camera={{ fov: 58, near: 0.3, far: 5_000, position: [75, 52, 60] }}
         gl={{ antialias: true, alpha: false, powerPreference: 'high-performance', toneMapping: ACESFilmicToneMapping }}
       >
         <Suspense fallback={null}>
-          <City />
+          <City level={level} />
         </Suspense>
-        {hasEffects && <Effects />}
+        {level.hasEffects && <Effects />}
         {/* Loading is slow on every machine and says nothing about riding. */}
-        {isReady && sharpest > PIXEL_RATIO.min && (
-          <PerformanceMonitor bounds={frameRateBounds} onDecline={reduce} onIncline={restore} />
+        {isReady && room > 0 && (
+          <PerformanceMonitor
+            key={occasion}
+            bounds={frameRateBounds}
+            onDecline={() => change((now) => lowerResolution(now, room))}
+            onIncline={() => change(raiseResolution)}
+          />
         )}
       </Canvas>
     </div>

@@ -66,7 +66,7 @@ export function LoadingScreen({ hasWebgl }: { hasWebgl: boolean }): JSX.Element 
   const problem = hasWebgl ? (hasFailed ? el.sceneError : null) : el.noWebgl;
   return (
     <div
-      className={`absolute inset-0 grid place-items-center overflow-y-auto bg-sky p-5 transition-[opacity,visibility] duration-700 ${isReady ? 'pointer-events-none invisible opacity-0' : ''}`}
+      className={`absolute inset-0 grid place-items-center overflow-y-auto bg-sky p-safe-5 transition-[opacity,visibility] duration-700 ${isReady ? 'pointer-events-none invisible opacity-0' : ''}`}
     >
       <div className="flex w-full max-w-[26rem] flex-col gap-6">
         <StreetSignTitle />

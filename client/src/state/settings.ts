@@ -1,3 +1,4 @@
+import { DEFAULT_SCOOTER_COLOR, isScooterColor, sanitizeNickname, type ScooterColor } from '@deliveras/shared';
 import { create } from 'zustand';
 import { hasTouch } from '../input/touch.ts';
 import { Daytime } from './daytime.ts';
@@ -13,17 +14,28 @@ const STORAGE_KEYS = {
   daytime: 'deliveras.daytime',
   sound: 'deliveras.sound',
   voices: 'deliveras.voices',
+  nickname: 'deliveras.nickname',
+  color: 'deliveras.color',
 } as const;
+
+function stored(key: string): string | null {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    // Storage can be blocked; the default is fine then.
+    return null;
+  }
+}
 
 /** What this computer chose last time, if it is still one of the options. */
 function storedChoice<T extends string>(key: string, options: Record<string, T>): T | undefined {
-  let stored: string | null = null;
-  try {
-    stored = localStorage.getItem(key);
-  } catch {
-    // Storage can be blocked; the default is fine then.
-  }
-  return Object.values(options).find((option) => option === stored);
+  const choice = stored(key);
+  return Object.values(options).find((option) => option === choice);
+}
+
+function storedColor(): ScooterColor {
+  const color = stored(STORAGE_KEYS.color);
+  return isScooterColor(color) ? color : DEFAULT_SCOOTER_COLOR;
 }
 
 function store(key: string, choice: string): void {
@@ -42,6 +54,9 @@ interface Settings {
   sound: Sound;
   /** The microphones of the other riders. */
   voices: Sound;
+  /** Of the last shift, so that nobody has to type it again. Empty before the first one. */
+  nickname: string;
+  color: ScooterColor;
 }
 
 export const useSettings = create<Settings>()(() => ({
@@ -49,6 +64,8 @@ export const useSettings = create<Settings>()(() => ({
   daytime: storedChoice(STORAGE_KEYS.daytime, Daytime) ?? Daytime.Changing,
   sound: storedChoice(STORAGE_KEYS.sound, Sound) ?? Sound.On,
   voices: storedChoice(STORAGE_KEYS.voices, Sound) ?? Sound.On,
+  nickname: sanitizeNickname(stored(STORAGE_KEYS.nickname)) ?? '',
+  color: storedColor(),
 }));
 
 export function setQuality(quality: Quality): void {
@@ -59,6 +76,12 @@ export function setQuality(quality: Quality): void {
 export function setDaytime(daytime: Daytime): void {
   useSettings.setState({ daytime });
   store(STORAGE_KEYS.daytime, daytime);
+}
+
+export function rememberRider({ nickname, color }: Pick<Settings, 'nickname' | 'color'>): void {
+  useSettings.setState({ nickname, color });
+  store(STORAGE_KEYS.nickname, nickname);
+  store(STORAGE_KEYS.color, color);
 }
 
 const opposite = (sound: Sound): Sound => (sound === Sound.On ? Sound.Off : Sound.On);

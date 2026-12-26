@@ -16,8 +16,9 @@ import { buildFallbackCity } from './fallback-city.ts';
 import { finishWorld } from './finish-world.ts';
 import { toLatin, toSignText, toStreetKey } from './greek.ts';
 import { buildTrafficNetwork } from './lanes.ts';
-import { buildOsmCity, longestRun } from './osm-city.ts';
+import { buildOsmCity } from './osm-city.ts';
 import { parseGeoJson, project } from './osm-map.ts';
+import { longestRun } from './street-line.ts';
 import { validateWorld } from './validate-world.ts';
 
 const readJson = <T>(path: string): T => JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')) as T;
@@ -98,6 +99,12 @@ describe('fallback world', () => {
       blades: post.blades.filter(({ street }) => world.streets[street]!.sign !== sign),
     }));
     expect(validateWorld({ ...world, streetSigns: incomplete }, pois).join()).toContain(`no street sign for ${sign}`);
+  });
+
+  it('reports an address without its number on the wall', () => {
+    const { number, id } = houses[0]!;
+    const houseNumbers = world.houseNumbers.filter((plate) => plate.number !== number);
+    expect(validateWorld({ ...world, houseNumbers }, pois).join()).toContain(`"${id}" has no number ${number}`);
   });
 
   it('stands traffic lights beside the stop line, never inside a building', () => {

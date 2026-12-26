@@ -25,13 +25,13 @@ const STEERING: readonly HoldButton[] = [
   {
     control: 'left',
     label: el.steerLeft,
-    className: 'enamel-plate size-[min(4.75rem,20vw)]',
+    className: 'enamel-plate size-[min(4.75rem,20cqw,30cqh)]',
     face: <Arrow d="M2 12 12 3v6h10v6H12v6z" />,
   },
   {
     control: 'right',
     label: el.steerRight,
-    className: 'enamel-plate size-[min(4.75rem,20vw)]',
+    className: 'enamel-plate size-[min(4.75rem,20cqw,30cqh)]',
     face: <Arrow d="M22 12 12 3v6H2v6h10v6z" />,
   },
 ];
@@ -40,13 +40,13 @@ const PEDALS: readonly HoldButton[] = [
   {
     control: 'back',
     label: el.brake,
-    className: 'size-[min(4.25rem,18vw,20vh)] rounded-full bg-paper text-xl text-ink shadow-lg',
+    className: 'size-[min(4.25rem,18cqw,20cqh)] rounded-full bg-paper text-xl text-ink shadow-lg',
     face: el.brake,
   },
   {
     control: 'forward',
     label: el.gas,
-    className: 'size-[min(5.75rem,24vw,24vh)] rounded-full bg-orange text-3xl text-ink shadow-lg',
+    className: 'size-[min(5.75rem,24cqw,24cqh)] rounded-full bg-orange text-3xl text-ink shadow-lg',
     face: el.gas,
   },
 ];
@@ -128,32 +128,35 @@ export function TouchControls(): JSX.Element {
   const online = useGame((state) => Object.keys(state.others).length + 1);
   return (
     <div
-      className="pointer-events-none absolute inset-x-0 bottom-6 flex items-end justify-between pr-4 pl-5 select-none *:pointer-events-auto max-sm:bottom-12"
+      className="pointer-events-none absolute inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] flex items-end justify-between pr-4 pl-5 select-none *:pointer-events-auto"
       // Holding a button long enough would open the browser's menu.
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="flex flex-col items-start gap-3">
+      <div className="flex flex-col items-start gap-3 low:gap-2">
         <div className="flex flex-col items-start gap-1">
           <Speakers />
           <p className="rounded bg-ink/70 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white">
             {el.playing(online)}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <button
-            type="button"
-            aria-label={el.horn}
-            onPointerDown={honk}
-            className="grid size-12 place-items-center rounded-full bg-paper text-ink opacity-85 shadow-lg active:scale-93 active:opacity-100"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden className="size-7" fill="none" stroke="currentColor" strokeWidth="2">
-              <path d="M3 10v4h3l9 5V5L6 10z" fill="currentColor" strokeLinejoin="round" />
-              <path d="m18.5 8 2.5-1.5M19 12h3m-3.5 4 2.5 1.5" strokeLinecap="round" />
-            </svg>
-          </button>
-          <MicButton />
+        {/* Above the arrows, or next to them where the screen is too low for that. */}
+        <div className="flex flex-col items-start gap-3 low:flex-row-reverse low:items-center low:gap-4">
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              aria-label={el.horn}
+              onPointerDown={honk}
+              className="grid size-12 place-items-center rounded-full bg-paper text-ink opacity-85 shadow-lg active:scale-93 active:opacity-100"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden className="size-7" fill="none" stroke="currentColor" strokeWidth="2">
+                <path d="M3 10v4h3l9 5V5L6 10z" fill="currentColor" strokeLinejoin="round" />
+                <path d="m18.5 8 2.5-1.5M19 12h3m-3.5 4 2.5 1.5" strokeLinecap="round" />
+              </svg>
+            </button>
+            <MicButton />
+          </div>
+          <HoldPad label={el.steering} buttons={STEERING} />
         </div>
-        <HoldPad label={el.steering} buttons={STEERING} />
       </div>
       {/* Next to the pedals when the phone lies on its side, above them when it stands. */}
       <div className="flex items-end gap-3 portrait:flex-col">

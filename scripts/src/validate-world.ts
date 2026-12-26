@@ -6,6 +6,8 @@ const RIDER_CLEARANCE = 0.9;
 
 /** Riders have no map: every crossing needs its names this close by. */
 const SIGN_REACH = 22;
+/** The number of an address hangs over its door, or beside the board of its shop. */
+const NUMBER_REACH = 5;
 
 /**
  * Checks everything that would make the game unwinnable: unreachable zones, blocked
@@ -28,7 +30,14 @@ export function validateWorld(world: WorldData, pois: readonly POI[]): string[] 
   for (const poi of pois) {
     const anchor = world.anchors[poi.id];
     if (!anchor) problems.push(`POI "${poi.id}" has no anchor`);
-    else checkFree(`Zone of "${poi.id}"`, anchor.zone);
+    else {
+      checkFree(`Zone of "${poi.id}"`, anchor.zone);
+      const hasNumber = world.houseNumbers.some(
+        ({ number, at }) =>
+          number === poi.number && Math.hypot(at[0] - anchor.door[0], at[1] - anchor.door[1]) < NUMBER_REACH,
+      );
+      if (!hasNumber) problems.push(`"${poi.id}" has no number ${poi.number} on its wall`);
+    }
   }
   const nameOf = (street: number): string => world.streets[street]!.sign;
   for (const { at, arms } of world.intersections) {

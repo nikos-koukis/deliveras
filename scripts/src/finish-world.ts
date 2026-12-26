@@ -14,17 +14,28 @@ import {
   type PoiAnchor,
   type Street,
   type StreetLamp,
+  type StreetSign,
   type Tree,
   type WorldData,
 } from '@deliveras/shared';
 import { ZONE_FROM_DOOR, type Address } from './address-book.ts';
 import type { CityPlan } from './city-plan.ts';
 import { DrivenArea, swingFor } from './driven-area.ts';
+import { addNumberRanges } from './house-numbers.ts';
 import { buildTrafficNetwork } from './lanes.ts';
 import { fitLane, keepPassable } from './passing-room.ts';
-import { boxAround, distanceToRing, isInsideRing, PointIndex, RingIndex, RoadIndex, signedArea } from './planar.ts';
+import {
+  boxAround,
+  distanceToRing,
+  distanceToSegment,
+  isInsideRing,
+  PointIndex,
+  RingIndex,
+  RoadIndex,
+  signedArea,
+} from './planar.ts';
 import { createRandom, pickInt, type Random } from './random.ts';
-import { placeStreetSigns } from './street-signs.ts';
+import { placeStreetSigns, plateEnds } from './street-signs.ts';
 import { placeTrafficSigns } from './traffic-signs.ts';
 
 const DECOR_SEED = 1821;
@@ -354,13 +365,41 @@ function plantSquares(plan: CityPlan, random: Random): Tree[] {
   return trees;
 }
 
-function toHouseNumbers(addresses: readonly Address[]): HouseNumber[] {
-  return addresses.map(({ door, normal, number }) => ({
-    // Beside the door, not over it: shop awnings hang above doors.
-    at: roundPoint([door[0] + normal[1] * 2.6, door[1] - normal[0] * 2.6]),
-    rotY: roundTo(facing(normal), 4),
-    number,
-  }));
+/** Metres along the wall from the door of a shop to its number: clear of the board over the door and the flag beside it. */
+const BESIDE_SHOP = { left: -3.95, right: 4.2 } as const;
+/** A plate sticks out over the pavement. Closer to a street name than this, one would cover the other. Metres. */
+const PLATE_REACH = 1.6;
+
+/** House numbers hang right over the door, except at the shops of the game, where the name of the shop is. */
+function toHouseNumbers(
+  addresses: readonly Address[],
+  pois: readonly POI[],
+  streetSigns: readonly StreetSign[],
+  walls: RingIndex,
+): HouseNumber[] {
+  const keyOf = (street: string, number: number): string => `${street} ${number}`;
+  const byAddress = new Map(pois.map((poi) => [keyOf(poi.street, poi.number), poi]));
+  const names = streetSigns.flatMap(({ blades, scale }) => blades.map((blade) => plateEnds(blade, scale)));
+
+  /** Both sides of its board, so that riders from either end of the street see one. The shop next door keeps its own. */
+  const besideShop = ({ door, normal }: Address, hasNeighbour: boolean): Point[] => {
+    const at = (along: number, out = 0): Point => [
+      door[0] + normal[1] * along + normal[0] * out,
+      door[1] - normal[0] * along + normal[1] * out,
+    ];
+    const hasWall = (along: number): boolean => walls.contains(at(along, -0.3)) && !walls.contains(at(along, 0.3));
+    const spots = [BESIDE_SHOP.left, ...(hasNeighbour ? [] : [BESIDE_SHOP.right])].filter(hasWall);
+    return (spots.length > 0 ? spots : [BESIDE_SHOP.right]).map((along) => at(along));
+  };
+
+  return addresses.flatMap((address) => {
+    const { streetKey, door, normal, number } = address;
+    const poi = byAddress.get(keyOf(streetKey, number));
+    // An address of the game must have its number, whatever else hangs there.
+    if (!poi && names.some(([a, b]) => distanceToSegment(door, a, b) < PLATE_REACH)) return [];
+    const spots = poi && 'type' in poi ? besideShop(address, poi.cue !== undefined) : [door];
+    return spots.map((at) => ({ at: roundPoint(at), rotY: roundTo(facing(normal), 3), number }));
+  });
 }
 
 /** Turns a city plan into the final world: POI anchors, plates, parked cars and trees. */
@@ -381,7 +420,12 @@ export function finishWorld(plan: CityPlan, pois: readonly POI[]): WorldData {
   const isDriven = (at: Point): boolean => driven.covers(at);
   const isBesideCars = ({ at }: { at: Point }): boolean => !isDriven(at);
   const { addresses, buildings, solids, trees: mappedTrees, lights: _, carParks, outskirts, ...rest } = plan;
-  const streetSigns = placeStreetSigns(plan.streets, plan.byways, plan.intersections, solids, isDriven);
+  const streetSigns = addNumberRanges(
+    placeStreetSigns(plan.streets, plan.byways, plan.intersections, solids, isDriven),
+    plan.streets,
+    plan.intersections,
+    addresses.all(),
+  );
   const {
     cars,
     trees: allTrees,
@@ -436,7 +480,7 @@ export function finishWorld(plan: CityPlan, pois: readonly POI[]): WorldData {
       at: roundPoint(sign.at),
       blades: sign.blades.map((blade) => ({ ...blade, at: roundPoint(blade.at), rotY: roundTo(blade.rotY, 3) })),
     })),
-    houseNumbers: toHouseNumbers(addresses.all()),
+    houseNumbers: toHouseNumbers(addresses.all(), pois, streetSigns, walls),
     trees: allTrees,
     cars: [...cars, ...parking.cars],
     lamps: allLamps,

@@ -79,17 +79,48 @@ function fitText(
   context.fillText(text, x, y);
 }
 
-/** The blue enamel plate of Greek street signs: Greek on top, latin underneath. */
+/** Blue enamel with a white line inside its edge. */
+function drawEnamel(context: CanvasRenderingContext2D, width: number, height: number): void {
+  context.fillStyle = '#0d3f8c';
+  context.fillRect(0, 0, width, height);
+  context.strokeStyle = '#ffffff';
+  context.lineWidth = height * 0.045;
+  context.strokeRect(height * 0.07, height * 0.07, width - height * 0.14, height * 0.86);
+  context.fillStyle = '#ffffff';
+}
+
+/** The street signs of Greece: Greek on top, latin underneath, and room for house numbers on both sides of it. */
 export function drawStreetSign(greek: string, latin: string): Draw {
+  return (context, width, height) => {
+    drawEnamel(context, width, height);
+    fitText(context, greek, width / 2, height * 0.4, width * 0.9, height * 0.56);
+    fitText(context, latin, width / 2, height * 0.78, width * 0.26, height * 0.22);
+  };
+}
+
+/** The number of a house, as large as the plate allows. */
+export function drawHouseNumber(number: string): Draw {
+  return (context, width, height) => {
+    drawEnamel(context, width, height);
+    fitText(context, number, width / 2, height * 0.55, width * 0.82, height * 0.84);
+  };
+}
+
+/** Which house numbers follow, with an arrow on the side they are on. Its blue is that of the street sign under it. */
+export function drawNumberRange(range: string, isToTheLeft: boolean): Draw {
   return (context, width, height) => {
     context.fillStyle = '#0d3f8c';
     context.fillRect(0, 0, width, height);
-    context.strokeStyle = '#ffffff';
-    context.lineWidth = height * 0.045;
-    context.strokeRect(height * 0.07, height * 0.07, width - height * 0.14, height * 0.86);
     context.fillStyle = '#ffffff';
-    fitText(context, greek, width / 2, height * 0.42, width * 0.9, height * 0.6);
-    fitText(context, latin, width / 2, height * 0.8, width * 0.85, height * 0.24);
+    const [tip, base] = isToTheLeft ? [0, height * 0.55] : [width, width - height * 0.55];
+    context.beginPath();
+    context.moveTo(tip, height / 2);
+    context.lineTo(base, height * 0.16);
+    context.lineTo(base, height * 0.84);
+    context.fill();
+    const room = width - height * 0.7;
+    // Digits have nothing below the line, so they may be larger than the plate is high.
+    fitText(context, range, isToTheLeft ? width - room / 2 : room / 2, height * 0.56, room, height * 1.25);
   };
 }
 

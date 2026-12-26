@@ -2,7 +2,7 @@ import type { TrafficSign } from '@deliveras/shared';
 import { Matrix4 } from 'three';
 import { QuadMesh } from './quad-mesh.ts';
 import { drawPlateBack, PlateShape, ROAD_SIGNS } from './road-sign-art.ts';
-import type { StreetSigns } from './sign-mesh.ts';
+import type { PostedSigns } from './sign-mesh.ts';
 import { createAtlas } from './textures.ts';
 
 /** The highest plate ends here; the next one hangs below it. Metres. */
@@ -13,7 +13,7 @@ const [FRONT, BACK] = [0.075, 0.06];
 const backOf = (shape: PlateShape): string => `back-${shape}`;
 
 /** Every traffic sign of the city in one mesh, and where the poles go. */
-export function buildTrafficSigns(signs: readonly TrafficSign[]): StreetSigns {
+export function buildTrafficSigns(signs: readonly TrafficSign[]): PostedSigns {
   const atlas = createAtlas(
     [
       ...Object.entries(ROAD_SIGNS).map(([key, { draw }]) => ({ key, draw })),

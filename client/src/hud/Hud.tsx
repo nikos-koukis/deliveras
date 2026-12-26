@@ -10,11 +10,14 @@ import { Phone } from './Phone.tsx';
 import { TouchControls } from './TouchControls.tsx';
 import { Wallet } from './Wallet.tsx';
 
-/** Overlay for the ride. The container ignores the pointer; its panels take it back. */
+/**
+ * Overlay for the ride. The container ignores the pointer; its panels take it back. It ends where the camera and
+ * the round corners of a phone begin, so its panels are measured against it (cqw, cqh) and not against the screen.
+ */
 export function Hud(): JSX.Element {
   const isReconnecting = useGame((state) => state.isReconnecting);
   return (
-    <div className="pointer-events-none absolute inset-0 z-10 *:pointer-events-auto">
+    <div className="pointer-events-none absolute top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] bottom-0 left-[env(safe-area-inset-left)] z-10 [container:hud/size] *:pointer-events-auto">
       <Compass />
       <Wallet />
       <MuteButtons />

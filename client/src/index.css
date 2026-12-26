@@ -41,6 +41,15 @@
   }
 }
 
+/* A phone on its side with the bars of the browser: little more than two thumbs high. Works inside the HUD. */
+@custom-variant low {
+  @media (pointer: coarse) {
+    @container hud (height < 20rem) {
+      @slot;
+    }
+  }
+}
+
 html,
 body,
 #root {
@@ -66,6 +75,14 @@ body {
     inset 0 0 0 3px var(--color-enamel),
     inset 0 0 0 5px white,
     0 6px 18px rgb(9 30 66 / 0.35);
+}
+
+/* Padding that also keeps clear of the camera, the round corners and the home bar of a phone. */
+@utility p-safe-* {
+  padding: max(--spacing(--value(integer)), env(safe-area-inset-top))
+    max(--spacing(--value(integer)), env(safe-area-inset-right))
+    max(--spacing(--value(integer)), env(safe-area-inset-bottom))
+    max(--spacing(--value(integer)), env(safe-area-inset-left));
 }
 
 :focus-visible {

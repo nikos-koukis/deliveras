@@ -33,7 +33,17 @@ On phones and tablets the left thumb steers, honks and opens the microphone, and
 brake. The brake reverses once the scooter stands still. One green button accepts an order, picks it up and hands it
 over. The game works upright and on its side; on its side more of the street fits. Drifting needs a keyboard.
 
-If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen.
+On an iPhone the bars of Safari only go away when the game is opened from the Home Screen: share button, then "Add to
+Home Screen". The start form remembers the last name and colour.
+
+If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen; on a phone it is under "Ρυθμίσεις".
+"Υψηλά" is sharper, with shadows further out and lights that glow. Either way the resolution drops a little by itself when frames come late.
+
+## Find an address
+
+- House numbers rise along every street from its sea end or its east end, odd ones on one side and even ones on the
+  other. The blue plates stick out over the shop windows, so you can read them while riding.
+- The street signs at a corner also say which numbers come next: `◀ 40-52` to the left, `55-72 ▶` to the right.
 
 ## Voice
 
@@ -105,8 +115,8 @@ ends the running shifts.
 The game reads [shared/data/patras-world.json](shared/data/patras-world.json), built from OpenStreetMap: real
 streets, building footprints, squares, parks, coast, railway, churches, car parks, trees and traffic lights.
 Traffic signs follow from it too: which streets are one-way, which street is wider at a crossing. Facades,
-background shops, parked cars and the people and house numbers in
-[shared/data/patras-pois.json](shared/data/patras-pois.json) are invented.
+background shops, parked cars, the people in [shared/data/patras-pois.json](shared/data/patras-pois.json) and all
+house numbers are invented. The real map has too few numbers to play by.
 
 You can ride from the port to Psila Alonia. Around that, plain buildings and hills hide the edge of the map.
 
@@ -141,7 +151,7 @@ To rebuild it from fresh map data:
 Without the GeoJSON file, `npm run world:build` **replaces the real city** with a small generated grid.
 
 The map data is under the [ODbL](https://www.openstreetmap.org/copyright), so the credit line at the bottom of
-the game has to stay. All sources are in [docs/credits.md](docs/credits.md).
+the game has to stay. Phones show it while loading and at the end of the start form, not during the ride. All sources are in [docs/credits.md](docs/credits.md).
 
 ## Look at a certain hour
 

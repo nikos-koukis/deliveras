@@ -1,0 +1,19 @@
+{
+  "id": "/",
+  "name": "deliveras.fun: ντελίβερι στην Πάτρα",
+  "short_name": "deliveras",
+  "description": "3D multiplayer παιχνίδι διανομής στην Πάτρα. Μόνο πινακίδες, κανένα GPS.",
+  "lang": "el",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["fullscreen", "standalone"],
+  "background_color": "#a9c3d6",
+  "theme_color": "#0d3f8c",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

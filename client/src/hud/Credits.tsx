@@ -1,6 +1,5 @@
 import type { JSX } from 'react';
 import { el } from '../i18n/el.ts';
-import { Phase, useGame } from '../state/game-store.ts';
 
 const CREDITS = [
   { href: 'https://www.openstreetmap.org/copyright', text: el.mapCredit },
@@ -9,19 +8,22 @@ const CREDITS = [
   { href: 'https://creativecommons.org/licenses/by/4.0/', text: el.soundLicence },
 ];
 
-/** The licences of the map, the horn and the engine ask for this line wherever they are used. */
-export function Credits(): JSX.Element {
-  // Between two thumbs that steer and brake, a link would sooner or later open by accident.
-  const isRiding = useGame((state) => state.phase === Phase.Riding);
+/** The licences of the map, the horn and the engine ask for these. */
+export function CreditLinks({ className }: { className: string }): JSX.Element {
   return (
-    <p
-      className={`absolute bottom-0 left-1/2 z-20 flex -translate-x-1/2 gap-x-2 rounded-t bg-ink/70 px-2 py-0.5 text-[0.6875rem] whitespace-nowrap text-white/90 max-sm:w-full max-sm:flex-wrap max-sm:justify-center ${isRiding ? 'pointer-coarse:pointer-events-none' : ''}`}
-    >
+    <p className={`flex gap-x-2 text-[0.6875rem] ${className}`}>
       {CREDITS.map(({ href, text }) => (
         <a key={href} href={href} target="_blank" rel="noreferrer" className="hover:underline">
           {text}
         </a>
       ))}
     </p>
+  );
+}
+
+/** The same, along the bottom of the screen. */
+export function Credits(): JSX.Element {
+  return (
+    <CreditLinks className="absolute bottom-[env(safe-area-inset-bottom)] left-1/2 z-20 -translate-x-1/2 rounded-t bg-ink/70 px-2 py-0.5 whitespace-nowrap text-white/90 max-sm:w-full max-sm:flex-wrap max-sm:justify-center" />
   );
 }

@@ -150,7 +150,8 @@ class Surroundings {
   }
 }
 
-const plateEnds = ({ at, rotY }: Pick<SignBlade, 'at' | 'rotY'>, scale: number, share = 1): Segment => {
+/** The two ends of a street name plate. */
+export const plateEnds = ({ at, rotY }: Pick<SignBlade, 'at' | 'rotY'>, scale: number, share = 1): Segment => {
   const half = (SIGN_BLADE.width * scale * share) / 2;
   const [dx, dz] = [Math.cos(rotY) * half, -Math.sin(rotY) * half];
   return [

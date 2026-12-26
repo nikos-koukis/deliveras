@@ -2,7 +2,8 @@
 <html lang="el">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- "cover" lets the city run behind the camera of a phone. The page keeps its buttons clear of it. -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>deliveras.fun: ντελίβερι στην Πάτρα, χωρίς GPS</title>
     <meta
       name="description"
@@ -16,6 +17,10 @@
     <meta property="og:type" content="website" />
     <meta name="theme-color" content="#0d3f8c" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <!-- Opened from the Home Screen, the game has no browser bars. -->
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="deliveras" />
   </head>
   <body>
     <div id="root"></div>

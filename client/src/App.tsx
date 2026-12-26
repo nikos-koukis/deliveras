@@ -6,6 +6,7 @@ import { Landing } from './hud/Landing.tsx';
 import { LoadingScreen } from './hud/LoadingScreen.tsx';
 import { el } from './i18n/el.ts';
 import { listenToKeyboard } from './input/controls.ts';
+import { hasTouch } from './input/touch.ts';
 import { askWhoPlays, honk, interact, toggleMic } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
@@ -75,7 +76,8 @@ export function App(): JSX.Element {
       {hasWebgl && <Scene />}
       {isRiding ? <Hud /> : isReady && <Landing />}
       <LoadingScreen hasWebgl={hasWebgl} />
-      <Credits />
+      {/* On a phone the start form shows them. During the ride they would lie between two thumbs, and take up the road. */}
+      {(!hasTouch || !isReady) && <Credits />}
     </main>
   );
 }

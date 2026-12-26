@@ -32,7 +32,7 @@ export function ChoiceRow<T extends string>({
               onChange={() => onChoose(option)}
               className="peer sr-only"
             />
-            <span className="block rounded-sm px-3.5 py-1 text-sm font-semibold text-ink-soft peer-checked:bg-enamel peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-orange">
+            <span className="block rounded-sm px-3.5 py-1 text-sm font-semibold text-ink-soft peer-checked:bg-enamel pointer-coarse:grid pointer-coarse:h-11 pointer-coarse:place-items-center pointer-coarse:px-5 peer-checked:text-white peer-focus-visible:ring-3 peer-focus-visible:ring-orange">
               {labels[option]}
             </span>
           </label>

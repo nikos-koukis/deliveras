@@ -115,12 +115,18 @@ export interface Intersection {
 /** Size of a street name plate at scale 1, and from one plate to the next below it. Metres. */
 export const SIGN_BLADE = { width: 3.9, height: 1.04, step: 1.14 } as const;
 
+/** The lowest and the highest house number of a block. */
+export type NumberRange = readonly [from: number, to: number];
+
 /** A street name plate, readable from both sides. `at` is its middle, `rotY` faces one of the sides. */
 export interface SignBlade {
   /** Index into `WorldData.streets`. */
   street: number;
   at: Point;
   rotY: number;
+  /** House numbers of the next block to the left and to the right, as seen from the `rotY` side. */
+  left?: NumberRange;
+  right?: NumberRange;
 }
 
 /** A post with street names, placed clear of walls and balconies. */
@@ -133,6 +139,7 @@ export interface StreetSign {
   blades: SignBlade[];
 }
 
+/** A plate with the number of a house. `at` is on the wall, `rotY` faces the street. */
 export interface HouseNumber {
   at: Point;
   rotY: number;

@@ -46,7 +46,7 @@ export function Compass(): JSX.Element {
     <div
       role="img"
       aria-label={el.compassLabel}
-      className="enamel-plate absolute top-4 left-1/2 h-14 w-[min(23rem,48vw)] -translate-x-1/2 overflow-hidden pointer-coarse:top-2 pointer-coarse:h-11 pointer-coarse:w-[min(16rem,calc(100vw-14rem))] pointer-coarse:landscape:w-[min(12rem,calc(100vw-33rem))]"
+      className="enamel-plate absolute top-4 left-1/2 h-14 w-[min(23rem,48vw)] -translate-x-1/2 overflow-hidden pointer-coarse:top-2 pointer-coarse:h-11 pointer-coarse:w-[min(16rem,calc(100cqw-14rem))] pointer-coarse:landscape:w-[min(12rem,calc(100cqw-33rem))]"
     >
       <div ref={strip} className="absolute inset-x-3 inset-y-0">
         {MARKS.map(({ bearing, label }) => (
