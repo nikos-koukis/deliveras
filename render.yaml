@@ -1,0 +1,21 @@
+# yaml-language-server: $schema=https://render.com/schema/render.yaml.json
+# The game server. Vercel hosts the page itself, see vercel.json.
+services:
+  - type: web
+    name: deliveras-server
+    runtime: node
+    plan: free
+    region: frankfurt # The closest one to Greece
+    buildCommand: npm ci && npm run build -w @deliveras/shared && npm run build -w @deliveras/server
+    startCommand: node server/dist/index.js
+    healthCheckPath: /__healthcheck
+    # A deploy ends every running shift, so changes to the page alone must not cause one.
+    buildFilter:
+      paths:
+        - server/**
+        - shared/**
+        - package.json
+        - package-lock.json
+        - tsconfig.base.json
+      ignoredPaths:
+        - '**/*.test.ts'

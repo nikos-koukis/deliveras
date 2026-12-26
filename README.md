@@ -7,7 +7,7 @@ traffic lights and a day that turns into night. You can also pick day or night b
 
 ## Run it
 
-Needs Node 22.12 or newer.
+Needs Node 24. The hosts read the same version from `package.json`.
 
 ```sh
 npm install
@@ -54,12 +54,28 @@ Timings and money are in `ORDER_TUNING` in [shared/src/order-rules.ts](shared/sr
 | `npm run lint`        | ESLint and Prettier                                       |
 | `npm run world:build` | Rebuilds the city data                                    |
 
-To host it, serve `client/dist` from any static host and run `npm start` where WebSockets can reach it.
-
 | Variable          | Used by          | Default                                    |
 | ----------------- | ---------------- | ------------------------------------------ |
 | `PORT`            | Server           | `2567`                                     |
 | `VITE_SERVER_URL` | Client, at build | Port 2567 on the host that serves the page |
+
+## Host it
+
+Vercel serves the page ([vercel.json](vercel.json)) and Render runs the game server ([render.yaml](render.yaml)).
+The server cannot run on Vercel: its free plan closes every connection after 5 minutes, and may spread riders over
+machines that know nothing of each other.
+
+1. Render: **New > Blueprint**, pick this repository, **Deploy Blueprint**. `<address>/__healthcheck` answers `OK`
+   when it is up.
+2. Vercel: import the repository, leave the root directory as it is, and set `VITE_SERVER_URL` to the Render address
+   with `wss://` in front. The address goes into the page at build time, so redeploy after changing it.
+
+After that, every push to `main` updates both. Render restarts only when the server or `shared` changed, and that
+ends the running shifts.
+
+- The page may only talk to `*.onrender.com`. For a server on another domain, change `connect-src` in `vercel.json`.
+- Render's free plan sleeps after 15 minutes without players, and the next one waits about a minute. It includes 5 GB
+  of traffic a month, and a rider uses about 60 MB an hour.
 
 ## The city
 
