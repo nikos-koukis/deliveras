@@ -8,7 +8,7 @@ import { Landing } from './hud/Landing.tsx';
 import { LoadingScreen } from './hud/LoadingScreen.tsx';
 import { el } from './i18n/el.ts';
 import { listenToKeyboard } from './input/controls.ts';
-import { honk, interact, send } from './net/game-connection.ts';
+import { honk, interact, send, wakeServer } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
 import { toggleSound } from './state/settings.ts';
@@ -18,6 +18,7 @@ const GameScene = lazy(() => countParts(LoadingStage.Engine, 1)(import('./game/G
 const hasWebgl = document.createElement('canvas').getContext('webgl2') !== null;
 // Starts now instead of after the engine. When it fails, the scene that waits for it says so.
 if (hasWebgl) loadCity().catch(() => undefined);
+if (hasWebgl) wakeServer();
 
 function Notice({ children }: { children: ReactNode }): JSX.Element {
   return (

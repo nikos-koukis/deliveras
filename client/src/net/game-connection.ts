@@ -31,6 +31,15 @@ const serverUrl = (): string =>
   import.meta.env.VITE_SERVER_URL ??
   `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:${DEFAULT_SERVER_PORT}`;
 
+/**
+ * A free host puts the server to sleep when nobody plays, and waking takes about a minute. Any request wakes it.
+ * The answer does not matter, and a server that is really down is reported when the shift starts.
+ */
+export function wakeServer(): void {
+  const address = new URL('/__healthcheck', serverUrl().replace(/^ws/, 'http'));
+  fetch(address, { mode: 'no-cors' }).catch(() => undefined);
+}
+
 let room: Room<unknown, RoomState> | null = null;
 
 /** Joins the shared city. Progress and failures are reported through the store. */

@@ -74,8 +74,9 @@ After that, every push to `main` updates both. Render restarts only when the ser
 ends the running shifts.
 
 - The page may only talk to `*.onrender.com`. For a server on another domain, change `connect-src` in `vercel.json`.
-- Render's free plan sleeps after 15 minutes without players, and the next one waits about a minute. It includes 5 GB
-  of traffic a month, and a rider uses about 60 MB an hour.
+- Render's free plan sleeps after 15 minutes without players and needs about a minute to wake. Opening the page wakes
+  it, so the next rider waits for what is left of that minute after loading.
+- The free plan includes 5 GB of traffic a month, and a rider uses about 60 MB an hour.
 
 ## The city
 
