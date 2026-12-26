@@ -47,6 +47,8 @@ Everything between the port and Psila Alonia now looks as good as Plateia Georgi
   lamp or a sign at some corners. The driver now looks out for riders on the inside of the turn as well.
 - The horn is a recording of a real motorbike horn. Its licence asks for the author's name, which now stands next to
   the map credit at the bottom of the screen.
+- The horn is short, and can sound again after 0.35 s instead of 0.7, so a quick double honk works. The others hear
+  exactly as many honks as the rider gave.
 - Drivers see which way a rider goes. They used to take one who came straight at them for one who drove off, and
   braked 4 m before the crash instead of 11.
 - Many streets are narrower, because their mapped width did not fit between the houses. Cars drive slower on

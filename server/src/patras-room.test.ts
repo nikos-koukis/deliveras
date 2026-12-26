@@ -108,6 +108,17 @@ function recordChat(room: ClientRoom): ChatEntry[] {
   return entries;
 }
 
+/** How many honks of this rider reached the room of a listener: the client plays one for each update that has it on. */
+function countHonks(listener: ClientRoom, riderId: string): () => number {
+  let count = 0;
+  listener.onStateChange((state) => {
+    if (state.players.get(riderId)?.isHonking) count++;
+  });
+  return () => count;
+}
+
+const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
+
 describe('PatrasRoom', () => {
   it('syncs riders to each other and removes them when they leave', async () => {
     const maria = await join('Μαρία', 'green');
@@ -199,12 +210,30 @@ describe('PatrasRoom', () => {
     expect(heardFarAway).toHaveLength(0);
   });
 
-  it('turns the horn on for everyone and off again by itself', async () => {
+  it('lets everyone hear each of two quick honks once', async () => {
     const maria = await join('Μαρία');
     const nikos = await join('Νίκος');
+    const heard = countHonks(maria, nikos.sessionId);
+    // Somebody always moves in a real shift, so updates keep coming while the horn sounds.
+    const { x, z } = me(maria);
+    let rotY = 0;
+    const turning = setInterval(() => maria.send(ClientMessage.Move, { x, z, rotY: (rotY += 0.1), speed: 0 }), 40);
     nikos.send(ClientMessage.Honk);
-    await vi.waitFor(() => expect(maria.state.players.get(nikos.sessionId)?.isHonking).toBe(true));
-    await vi.waitFor(() => expect(maria.state.players.get(nikos.sessionId)?.isHonking).toBe(false), { timeout: 2_000 });
+    await pause(350);
+    nikos.send(ClientMessage.Honk);
+    await pause(350);
+    clearInterval(turning);
+    expect(heard()).toBe(2);
+    expect(maria.state.players.get(nikos.sessionId)?.isHonking).toBe(false);
+  });
+
+  it('does not let a rider lean on the horn', async () => {
+    const maria = await join('Μαρία');
+    const nikos = await join('Νίκος');
+    const heard = countHonks(maria, nikos.sessionId);
+    for (let sent = 0; sent < 10; sent++) nikos.send(ClientMessage.Honk);
+    await pause(350);
+    expect(heard()).toBe(1);
   });
 
   it('keeps the shift of a rider whose connection drops and comes back', async () => {
@@ -218,8 +247,9 @@ describe('PatrasRoom', () => {
     await isBack;
     expect(maria.state.players.size).toBe(2);
     expect(me(nikos)).toMatchObject({ nickname: 'Νίκος', x, z });
+    const heard = countHonks(maria, nikos.sessionId);
     nikos.send(ClientMessage.Honk);
-    await vi.waitFor(() => expect(maria.state.players.get(nikos.sessionId)?.isHonking).toBe(true));
+    await vi.waitFor(() => expect(heard()).toBe(1));
   });
 
   it('removes a rider at once when they close the tab', async () => {
@@ -259,8 +289,9 @@ describe('PatrasRoom', () => {
     room.send(ClientMessage.Chat, { text: { toString: 'x' } });
     room.send(ClientMessage.Shoutout, { index: 99 });
     room.send(ClientMessage.Crash, 'boom');
+    const heard = countHonks(room, room.sessionId);
     room.send(ClientMessage.Honk);
-    await vi.waitFor(() => expect(me(room).isHonking).toBe(true));
+    await vi.waitFor(() => expect(heard()).toBe(1));
     expect(me(room).x).toBe(x);
   });
 });

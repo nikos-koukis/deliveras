@@ -25,6 +25,7 @@ export interface PlayerState {
   speed: number;
   nickname: string;
   color: ScooterColor;
+  /** On for exactly one update per honk. */
   isHonking: boolean;
   /** Earnings in euro cents, integers only. */
   walletCents: number;

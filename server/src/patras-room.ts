@@ -28,7 +28,8 @@ import { Traffic } from './traffic.ts';
 const ORDER_TICK_MS = 100;
 /** Enough to fill the main streets without jams. */
 const CAR_COUNT = 180;
-const HONK_MS = 700;
+/** Less than riders wait between two honks, because the network can bring two closer together. */
+const HONK_COOLDOWN_MS = 200;
 const CHAT_COOLDOWN_MS = 500;
 const RECONNECT_SECONDS = 20;
 /** Metres. A starting place with a rider this close by is taken. */
@@ -46,6 +47,7 @@ interface Rider {
   orders: OrderMachine;
   movement: MovementBudget;
   lastChatAt: number;
+  lastHonkAt: number;
 }
 
 /** Set by the server when it defines the room; never by clients. */
@@ -136,6 +138,7 @@ export class PatrasRoom extends Room<{ state: PatrasState; client: RiderClient }
       orders: new OrderMachine({ order: player.order, dispatch, zones: city.zones, now, tuning }),
       movement: new MovementBudget(now),
       lastChatAt: -Infinity,
+      lastHonkAt: -Infinity,
     });
     this.state.players.set(client.sessionId, player);
   }
@@ -172,12 +175,18 @@ export class PatrasRoom extends Room<{ state: PatrasState; client: RiderClient }
     player.deliveries += 1;
   }
 
-  private honk({ player }: Rider): void {
-    if (player.isHonking) return;
-    player.isHonking = true;
-    this.clock.setTimeout(() => {
-      player.isHonking = false;
-    }, HONK_MS);
+  private honk(rider: Rider): void {
+    const now = performance.now();
+    if (now - rider.lastHonkAt < HONK_COOLDOWN_MS) return;
+    rider.lastHonkAt = now;
+    rider.player.isHonking = true;
+  }
+
+  /** Every honk is on for exactly one update, so the others can tell two quick ones apart. */
+  override broadcastPatch(): boolean {
+    const hasChanges = super.broadcastPatch();
+    for (const { player } of this.riders.values()) player.isHonking = false;
+    return hasChanges;
   }
 
   private say(client: RiderClient, rider: Rider, text: string | null, kind: ChatKind): void {

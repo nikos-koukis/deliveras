@@ -83,20 +83,16 @@ export function interact(): void {
   send(status === OrderStatus.OfferReceived ? ClientMessage.Accept : ClientMessage.Interact);
 }
 
+/** Long enough for the horn to fall silent, short enough for a quick double honk. */
+const HONK_REPEAT_MS = 350;
+
 export function honk(): void {
   const { me } = useGame.getState();
-  if (!me || !registerHonk(me.id)) return;
+  const now = performance.now();
+  if (!me || now - (live.honkedAt.get(me.id) ?? -Infinity) < HONK_REPEAT_MS) return;
+  live.honkedAt.set(me.id, now);
   playHorn(0);
   send(ClientMessage.Honk);
-}
-
-const HONK_REPEAT_MS = 700;
-
-function registerHonk(riderId: string): boolean {
-  const now = performance.now();
-  if (now - (live.honkedAt.get(riderId) ?? -Infinity) < HONK_REPEAT_MS) return false;
-  live.honkedAt.set(riderId, now);
-  return true;
 }
 
 /** Copies one server snapshot into `live` (positions) and the store (everything the HUD shows). */
@@ -113,7 +109,9 @@ function applyState(myId: string, state: RoomState): void {
     }
     seen.add(id);
     live.others.set(id, { x: player.x, z: player.z, rotY: player.rotY, speed: player.speed, clock });
-    if (player.isHonking && registerHonk(id)) {
+    // The server leaves it on for one update only, so this is one honk.
+    if (player.isHonking) {
+      live.honkedAt.set(id, clock);
       playHorn(Math.hypot(player.x - live.me.x, player.z - live.me.z));
     }
     if (!others[id]) others = { ...others, [id]: toRiderInfo(id, player) };
