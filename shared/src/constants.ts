@@ -19,7 +19,7 @@ export const CAR_AXLE = 1.25;
 /** A scooter is a ball to everything it can bump into. */
 export const RIDER_RADIUS = 0.7;
 
-/** Chat, shoutouts and horns only reach riders within this many metres. */
+/** Horns and name tags only reach riders within this many metres. */
 export const PROXIMITY_RADIUS = 100;
 
 /** Pickup / drop-off zones become visible inside this distance (metres). */
@@ -30,7 +30,6 @@ export const ZONE_INTERACT_RADIUS = 6;
 /** Top speed of the scooter in metres per second (about 61 km/h). */
 export const MAX_SPEED = 17;
 
-export const CHAT_MAX_LENGTH = 120;
 export const NICKNAME_MIN_LENGTH = 2;
 export const NICKNAME_MAX_LENGTH = 16;
 export const MAX_RIDERS_PER_ROOM = 40;

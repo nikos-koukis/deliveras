@@ -26,14 +26,26 @@ them.
 | `Space`         | Brake and drift                           |
 | `E`             | Accept an order, pick it up, hand it over |
 | `H`             | Horn                                      |
-| `1` `2` `3`     | Shoutouts                                 |
-| `Enter` / `Esc` | Write a message / leave the chat          |
+| `V`             | Open or close the microphone              |
+| `M`             | Mute the game, not the voices             |
 
-On phones and tablets the left thumb steers and honks, and the right one holds the gas or the brake. The brake
-reverses once the scooter stands still. One green button accepts an order, picks it up and hands it over. The game
-works upright and on its side; on its side more of the street fits. Drifting needs a keyboard.
+On phones and tablets the left thumb steers, honks and opens the microphone, and the right one holds the gas or the
+brake. The brake reverses once the scooter stands still. One green button accepts an order, picks it up and hands it
+over. The game works upright and on its side; on its side more of the street fits. Drifting needs a keyboard.
 
 If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen.
+
+## Voice
+
+Riders talk to each other live. Everyone hears the 8 nearest open microphones, however far away they are.
+
+- Microphones start closed. One tap opens yours and the next one closes it. Leaving the page on a phone closes it too.
+- The name of whoever speaks turns green above their scooter and shows up above the microphone button.
+- A button at the top left silences the others. Nothing is recorded, and nobody moderates.
+
+The sound goes from browser to browser through a relay at Cloudflare, so riders never see each other's address. The
+game server only introduces them to each other. `npm run dev` needs no relay: there the browsers connect directly.
+Browsers only give a page the microphone over HTTPS or on `localhost`.
 
 ## How a delivery works
 
@@ -56,10 +68,11 @@ Timings and money are in `ORDER_TUNING` in [shared/src/order-rules.ts](shared/sr
 | `npm run lint`        | ESLint and Prettier                                       |
 | `npm run world:build` | Rebuilds the city data                                    |
 
-| Variable          | Used by          | Default                                    |
-| ----------------- | ---------------- | ------------------------------------------ |
-| `PORT`            | Server           | `2567`                                     |
-| `VITE_SERVER_URL` | Client, at build | Port 2567 on the host that serves the page |
+| Variable                            | Used by          | Default                                    |
+| ----------------------------------- | ---------------- | ------------------------------------------ |
+| `PORT`                              | Server           | `2567`                                     |
+| `TURN_KEY_ID`, `TURN_KEY_API_TOKEN` | Server           | None, which means no voice                 |
+| `VITE_SERVER_URL`                   | Client, at build | Port 2567 on the host that serves the page |
 
 ## Host it
 
@@ -71,6 +84,9 @@ machines that know nothing of each other.
    when it is up.
 2. Vercel: import the repository, leave the root directory as it is, and set `VITE_SERVER_URL` to the Render address
    with `wss://` in front. The address goes into the page at build time, so redeploy after changing it.
+3. Voice: in the Cloudflare dashboard, create a TURN key under **Realtime > TURN Server**. In Render, open the
+   service, then **Environment**, and add its ID as `TURN_KEY_ID` and its secret as `TURN_KEY_API_TOKEN`. Cloudflare
+   shows the secret only once. Without the two, everything works except the voice.
 
 After that, every push to `main` updates both. Render restarts only when the server or `shared` changed, and that
 ends the running shifts.
@@ -79,6 +95,10 @@ ends the running shifts.
 - Render's free plan sleeps after 15 minutes without players and needs about a minute to wake. Opening the page wakes
   it, so the next rider waits for what is left of that minute after loading.
 - The free plan includes 5 GB of traffic a month, and a rider uses about 60 MB an hour.
+- Voices do not pass through Render. Cloudflare relays 1,000 GB a month for free. An hour of non-stop speech is about
+  20 MB for each listener, and silence costs almost nothing.
+- Anyone who plays receives a password for the relay that lasts a day. If the traffic at Cloudflare ever looks wrong,
+  delete the TURN key and create a new one.
 
 ## The city
 
@@ -133,9 +153,9 @@ affected.
 | Folder    | Contents                                                                          |
 | --------- | --------------------------------------------------------------------------------- |
 | `shared`  | Types, message names, order rules and the city data                               |
-| `server`  | Colyseus room: orders, wallet, chat range, movement checks and traffic            |
+| `server`  | Colyseus room: orders, wallet, movement checks, traffic and voice introductions   |
 | `client`  | React, React Three Fiber and Rapier. Every Greek UI string is in `src/i18n/el.ts` |
 | `scripts` | City builder: the generated grid and the OpenStreetMap importer                   |
 
-The server decides orders, payment and who hears a message, and it rejects impossible movement. Physics runs in
+The server decides orders and payment, and it rejects impossible movement. Physics runs in
 each browser, so the server has to trust the crashes a client reports.

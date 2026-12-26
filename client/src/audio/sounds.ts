@@ -53,6 +53,9 @@ async function loadRecording(audio: AudioContext, name: Recording): Promise<void
   }
 }
 
+/** For listening to what comes in. The voices of the others are not played through it. */
+export const getAudio = (): AudioContext | null => context;
+
 /** Browsers only allow sound after a user gesture: call this from the start button. */
 export function unlockAudio(): void {
   void context?.resume();

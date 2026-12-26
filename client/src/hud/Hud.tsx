@@ -3,11 +3,10 @@ import { el } from '../i18n/el.ts';
 import { hasTouch } from '../input/touch.ts';
 import { useGame } from '../state/game-store.ts';
 import { ActionPrompt } from './ActionPrompt.tsx';
-import { Chat } from './Chat.tsx';
 import { Compass } from './Compass.tsx';
-import { MuteButton } from './MuteButton.tsx';
+import { MicButton, Speakers } from './Microphone.tsx';
+import { MuteButtons } from './MuteButtons.tsx';
 import { Phone } from './Phone.tsx';
-import { TouchChat } from './TouchChat.tsx';
 import { TouchControls } from './TouchControls.tsx';
 import { Wallet } from './Wallet.tsx';
 
@@ -18,12 +17,21 @@ export function Hud(): JSX.Element {
     <div className="pointer-events-none absolute inset-0 z-10 *:pointer-events-auto">
       <Compass />
       <Wallet />
-      <MuteButton />
-      {hasTouch ? <TouchChat /> : <Chat />}
+      <MuteButtons />
       <Suspense fallback={null}>
         <Phone />
       </Suspense>
-      {hasTouch ? <TouchControls /> : <ActionPrompt />}
+      {hasTouch ? (
+        <TouchControls />
+      ) : (
+        <>
+          <ActionPrompt />
+          <div className="absolute bottom-4 left-4 flex flex-col items-start gap-2 max-md:bottom-7 max-sm:bottom-12">
+            <Speakers />
+            <MicButton />
+          </div>
+        </>
+      )}
       {isReconnecting && (
         <p
           role="alert"

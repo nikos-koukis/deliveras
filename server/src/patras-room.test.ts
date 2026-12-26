@@ -1,19 +1,21 @@
 import {
-  ChatKind,
   ClientMessage,
   decodeTraffic,
+  MAX_SDP_LENGTH,
+  MAX_VOICES,
   ORDER_TUNING,
   OrderStatus,
   PLAYERS_PATH,
   ROOM_NAME,
   ServerMessage,
-  SHOUTOUTS,
-  type ChatEntry,
+  VoiceSignalKind,
   type PlayersNow,
   type PlayerState,
   type Point,
   type Pose,
   type TrafficFrame,
+  type VoiceAccess,
+  type VoiceSignal,
 } from '@deliveras/shared';
 import { Client, type Room } from '@colyseus/sdk';
 import { CloseCode, matchMaker, type Server } from '@colyseus/core';
@@ -24,6 +26,8 @@ import { PatrasRoom, type PatrasRoomConfig } from './patras-room.ts';
 const SHOP: Point = [0, 0];
 const HOUSE: Point = [0, 12];
 const FAR_AWAY: Point = [0, 200];
+
+const VOICE: VoiceAccess = { iceServers: [], isRelayed: false };
 
 const TEST_CONFIG: PatrasRoomConfig = {
   city: {
@@ -64,6 +68,7 @@ const TEST_CONFIG: PatrasRoomConfig = {
   },
   dispatch: () => ({ shopId: 'shop', houseId: 'house', metres: 200 }),
   tuning: { ...ORDER_TUNING, firstOfferDelayMs: 0, pickedUpMs: 0 },
+  voice: () => Promise.resolve(VOICE),
 };
 
 class TestRoom extends PatrasRoom {
@@ -104,10 +109,10 @@ async function join(nickname: unknown, color: unknown = 'blue'): Promise<ClientR
 
 const me = (room: ClientRoom): PlayerState => room.state.players?.get(room.sessionId) as PlayerState;
 
-function recordChat(room: ClientRoom): ChatEntry[] {
-  const entries: ChatEntry[] = [];
-  room.onMessage(ServerMessage.Chat, (entry: ChatEntry) => entries.push(entry));
-  return entries;
+function recordSignals(room: ClientRoom): VoiceSignal[] {
+  const signals: VoiceSignal[] = [];
+  room.onMessage(ServerMessage.VoiceSignal, (signal: VoiceSignal) => signals.push(signal));
+  return signals;
 }
 
 const playersAddress = (): string => endpoint.replace('ws', 'http') + PLAYERS_PATH;
@@ -197,26 +202,50 @@ describe('PatrasRoom', () => {
     expect(me(room).x).toBeCloseTo(before.x, 3);
   });
 
-  it('delivers chat and shoutouts only to riders within 100 metres', async () => {
-    const maria = await join('Μαρία');
-    const nikos = await join('Νίκος');
-    const faraway = await join('Μακρινός');
-    const [heardByMaria, heardByNikos, heardFarAway] = [recordChat(maria), recordChat(nikos), recordChat(faraway)];
+  it('lets a rider into the voice chat', async () => {
+    vi.spyOn(TEST_CONFIG, 'voice').mockResolvedValueOnce(null);
+    const maria = (await new Client(endpoint).joinOrCreate(ROOM_NAME)) as ClientRoom;
+    rooms.push(maria);
+    const answers: Array<VoiceAccess | null> = [];
+    maria.onMessage(ServerMessage.VoiceAccess, (access: VoiceAccess | null) => answers.push(access));
+    // Offered on joining. There was no relay at that moment, so she asks once more.
+    await vi.waitFor(() => expect(answers).toEqual([null]));
+    maria.send(ClientMessage.VoiceAccess);
+    await vi.waitFor(() => expect(answers).toEqual([null, VOICE]));
+  });
 
-    maria.send(ClientMessage.Chat, { text: '  Που είναι   η Μαιζώνος; ' });
-    await vi.waitFor(() => expect(heardByNikos).toHaveLength(1));
-    expect(heardByNikos[0]).toEqual({
-      senderId: maria.sessionId,
-      nickname: 'Μαρία',
-      text: 'Που είναι η Μαιζώνος;',
-      kind: ChatKind.Text,
-    });
-    // A second line inside the cooldown is dropped; a shoutout from someone else is not.
-    maria.send(ClientMessage.Chat, { text: 'spam' });
-    nikos.send(ClientMessage.Shoutout, { index: 1 });
-    await vi.waitFor(() => expect(heardByMaria).toHaveLength(2));
-    expect(heardByMaria[1]).toMatchObject({ text: SHOUTOUTS[1], kind: ChatKind.Shoutout });
-    expect(heardFarAway).toHaveLength(0);
+  it('passes a voice signal to the one rider it is for, and says who it is from', async () => {
+    const [maria, nikos, eleni] = [await join('Μαρία'), await join('Νίκος'), await join('Ελένη')];
+    const [byMaria, byNikos, byEleni] = [recordSignals(maria), recordSignals(nikos), recordSignals(eleni)];
+    // As long as they get, and pretending to be someone else.
+    const sdp = 'x'.repeat(MAX_SDP_LENGTH);
+    const offer = { riderId: nikos.sessionId, kind: VoiceSignalKind.Offer, sdp, senderId: eleni.sessionId };
+    maria.send(ClientMessage.VoiceSignal, offer);
+    await vi.waitFor(() => expect(byNikos).toHaveLength(1));
+    expect(byNikos[0]).toEqual({ riderId: maria.sessionId, kind: VoiceSignalKind.Offer, sdp });
+
+    nikos.send(ClientMessage.VoiceSignal, { riderId: maria.sessionId, kind: VoiceSignalKind.Answer, sdp: 'v=0' });
+    await vi.waitFor(() => expect(byMaria).toHaveLength(1));
+    expect(byMaria[0]).toEqual({ riderId: nikos.sessionId, kind: VoiceSignalKind.Answer, sdp: 'v=0' });
+    expect(byEleni).toHaveLength(0);
+  });
+
+  it('does not let a rider flood another one with voice signals, or call themselves or a stranger', async () => {
+    const [maria, nikos] = [await join('Μαρία'), await join('Νίκος')];
+    const [byMaria, byNikos] = [recordSignals(maria), recordSignals(nikos)];
+    const signal = { kind: VoiceSignalKind.Offer, sdp: 'v=0' };
+    maria.send(ClientMessage.VoiceSignal, { ...signal, riderId: maria.sessionId });
+    maria.send(ClientMessage.VoiceSignal, { ...signal, riderId: 'nobody' });
+    for (let sent = 0; sent < 40; sent++) {
+      maria.send(ClientMessage.VoiceSignal, { ...signal, riderId: nikos.sessionId });
+    }
+    await vi.waitFor(() => expect(byNikos.length).toBeGreaterThan(0));
+    await pause(200);
+    expect(byNikos).toHaveLength(MAX_VOICES * 4);
+    expect(byMaria).toHaveLength(0);
+    // Still in the room, and the other direction is not affected.
+    nikos.send(ClientMessage.VoiceSignal, { ...signal, riderId: maria.sessionId });
+    await vi.waitFor(() => expect(byMaria).toHaveLength(1));
   });
 
   it('lets everyone hear each of two quick honks once', async () => {
@@ -309,8 +338,8 @@ describe('PatrasRoom', () => {
     const { x } = me(room);
     room.send(ClientMessage.Move, { x: 'left', z: null });
     room.send(ClientMessage.Move);
-    room.send(ClientMessage.Chat, { text: { toString: 'x' } });
-    room.send(ClientMessage.Shoutout, { index: 99 });
+    room.send(ClientMessage.VoiceSignal, { riderId: { toString: 'x' } });
+    room.send(ClientMessage.VoiceSignal);
     room.send(ClientMessage.Crash, 'boom');
     const heard = countHonks(room, room.sessionId);
     room.send(ClientMessage.Honk);

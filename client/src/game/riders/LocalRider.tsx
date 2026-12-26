@@ -17,7 +17,6 @@ import { live } from '../../state/live.ts';
 import { easing, toRotation } from '../math.ts';
 import { groundHeight, type RoadField } from '../world/road-field.ts';
 import { HornRing } from './HornRing.tsx';
-import { RiderLabel } from './RiderLabel.tsx';
 import { forwardSpeed, stepScooter, type ScooterMotion } from './scooter-motion.ts';
 import { Scooter } from './Scooter.tsx';
 
@@ -112,7 +111,6 @@ export function LocalRider({ rider, spawn, field }: { rider: RiderInfo; spawn: P
           <Scooter color={rider.color} pose={() => live.me} />
         </group>
         <HornRing riderId={rider.id} />
-        <RiderLabel riderId={rider.id} />
       </group>
     </RigidBody>
   );

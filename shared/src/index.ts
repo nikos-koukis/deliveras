@@ -1,5 +1,4 @@
 export * from './car-path.js';
-export * from './chat.js';
 export * from './city-clock.js';
 export * from './constants.js';
 export * from './geometry.js';
@@ -9,4 +8,5 @@ export * from './poi.js';
 export * from './riders.js';
 export * from './traffic-lights.js';
 export * from './traffic-packet.js';
+export * from './voice.js';
 export * from './world.js';

@@ -12,6 +12,7 @@ const STORAGE_KEYS = {
   quality: 'deliveras.quality',
   daytime: 'deliveras.daytime',
   sound: 'deliveras.sound',
+  voices: 'deliveras.voices',
 } as const;
 
 /** What this computer chose last time, if it is still one of the options. */
@@ -34,10 +35,20 @@ function store(key: string, choice: string): void {
 }
 
 /** Choices that belong to this computer, not to the shift. */
-export const useSettings = create<{ quality: Quality; daytime: Daytime; sound: Sound }>()(() => ({
+interface Settings {
+  quality: Quality;
+  daytime: Daytime;
+  /** The game itself: engines, horns, crashes. */
+  sound: Sound;
+  /** The microphones of the other riders. */
+  voices: Sound;
+}
+
+export const useSettings = create<Settings>()(() => ({
   quality: storedChoice(STORAGE_KEYS.quality, Quality) ?? (hasTouch ? Quality.Low : Quality.High),
   daytime: storedChoice(STORAGE_KEYS.daytime, Daytime) ?? Daytime.Changing,
   sound: storedChoice(STORAGE_KEYS.sound, Sound) ?? Sound.On,
+  voices: storedChoice(STORAGE_KEYS.voices, Sound) ?? Sound.On,
 }));
 
 export function setQuality(quality: Quality): void {
@@ -50,8 +61,16 @@ export function setDaytime(daytime: Daytime): void {
   store(STORAGE_KEYS.daytime, daytime);
 }
 
+const opposite = (sound: Sound): Sound => (sound === Sound.On ? Sound.Off : Sound.On);
+
 export function toggleSound(): void {
-  const sound = useSettings.getState().sound === Sound.On ? Sound.Off : Sound.On;
+  const sound = opposite(useSettings.getState().sound);
   useSettings.setState({ sound });
   store(STORAGE_KEYS.sound, sound);
+}
+
+export function toggleVoices(): void {
+  const voices = opposite(useSettings.getState().voices);
+  useSettings.setState({ voices });
+  store(STORAGE_KEYS.voices, voices);
 }

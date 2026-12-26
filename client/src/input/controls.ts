@@ -46,17 +46,13 @@ export interface ActionHandlers {
   onInteract: () => void;
   onHonk: () => void;
   onMute: () => void;
-  onShoutout: (index: number) => void;
-  onOpenChat: () => void;
+  onMic: () => void;
 }
-
-const isTyping = (event: KeyboardEvent): boolean =>
-  event.target instanceof HTMLElement && event.target.matches('input, textarea');
 
 /** Starts listening to the keyboard and returns the function that stops it. */
 export function listenToKeyboard(handlers: ActionHandlers): () => void {
   const onKeyDown = (event: KeyboardEvent): void => {
-    if (isTyping(event) || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
     const drive = DRIVE_KEYS[event.code];
     if (drive) {
       driveInput[drive] = true;
@@ -65,17 +61,11 @@ export function listenToKeyboard(handlers: ActionHandlers): () => void {
       return;
     }
     if (event.repeat) return;
-    const shoutout = /^(?:Digit|Numpad)([1-3])$/.exec(event.code);
-    if (shoutout) handlers.onShoutout(Number(shoutout[1]) - 1);
-    else if (event.code === 'KeyE') handlers.onInteract();
+    if (event.code === 'KeyE') handlers.onInteract();
     else if (event.code === 'KeyH') handlers.onHonk();
     else if (event.code === 'KeyM') handlers.onMute();
-    else if (event.code === 'Enter') {
-      event.preventDefault();
-      handlers.onOpenChat();
-    }
+    else if (event.code === 'KeyV') handlers.onMic();
   };
-  // Not filtered by isTyping: a key held while the chat opens must still be released.
   const onKeyUp = (event: KeyboardEvent): void => {
     const drive = DRIVE_KEYS[event.code];
     if (drive) driveInput[drive] = false;

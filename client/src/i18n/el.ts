@@ -41,14 +41,14 @@ export const el = {
     { keys: 'Space', action: 'φρένο και ντριφτ' },
     { keys: 'E', action: 'αποδοχή, παραλαβή, παράδοση' },
     { keys: 'H', action: 'κόρνα' },
-    { keys: '1 2 3', action: 'ατάκες' },
-    { keys: 'Enter', action: 'μήνυμα' },
-    { keys: 'M', action: 'σίγαση' },
+    { keys: 'V', action: 'μικρόφωνο, για να μιλάς με όσους παίζουν' },
+    { keys: 'M', action: 'σίγαση στο παιχνίδι' },
   ],
   touchControls: [
     { keys: '◀ ▶', action: 'στρίβεις με τον αριστερό αντίχειρα' },
     { keys: 'Γκάζι', action: 'το κρατάς με τον δεξί' },
     { keys: 'Φρένο', action: 'αν το κρατήσεις, κάνει όπισθεν' },
+    { keys: 'Μικρόφωνο', action: 'το πατάς και μιλάς με όσους παίζουν' },
   ],
   steering: 'Τιμόνι',
   steerLeft: 'Αριστερά',
@@ -70,8 +70,18 @@ export const el = {
   playing: (count: number): string => (count === 1 ? '1 παίζει τώρα' : `${count} παίζουν τώρα`),
   nobodyPlays: 'Δεν παίζει κανείς τώρα. Κάνε εσύ την αρχή!',
 
-  mute: 'Σίγαση',
-  muteHint: 'Σίγαση (M)',
+  mute: 'Σίγαση στους ήχους του παιχνιδιού',
+  muteHint: 'Σίγαση στους ήχους του παιχνιδιού (M)',
+  muteVoices: 'Σίγαση στις φωνές των άλλων',
+
+  microphone: 'Μικρόφωνο',
+  micStates: { closed: 'Μίλα στους άλλους', opening: 'Ανοίγει…', open: 'Σε ακούν' },
+  micProblems: {
+    denied: 'Ο browser μπλοκάρει το μικρόφωνο. Άλλαξέ το στις ρυθμίσεις της σελίδας.',
+    missing: 'Δεν άνοιξε μικρόφωνο σε αυτή τη συσκευή.',
+    noVoice: 'Η φωνή δεν είναι διαθέσιμη τώρα. Δοκίμασε ξανά σε λίγο.',
+  },
+  speaking: 'Μιλάει',
 
   phone: 'Κινητό στο τιμόνι',
   idleTitle: 'Καμία παραγγελία',
@@ -160,11 +170,4 @@ export const el = {
     'ΓΡΑΦΙΚΗ ΥΛΗ',
     'ΠΡΟΠΟ',
   ],
-
-  chatTitle: 'Κουβέντα',
-  chatNews: 'Κουβέντα, νέα μηνύματα',
-  chatEmpty: 'Σε ακούν όσοι είναι κοντά σου.',
-  chatPlaceholder: 'Πάτα Enter για μήνυμα',
-  chatPlaceholderTouch: 'Γράψε μήνυμα',
-  chatInput: 'Μήνυμα σε όσους είναι κοντά',
 } as const;

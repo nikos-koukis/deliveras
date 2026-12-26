@@ -1,14 +1,12 @@
 import { Component, lazy, Suspense, useEffect, type JSX, type ReactNode } from 'react';
-import { ClientMessage } from '@deliveras/shared';
 import { loadCity } from './game/world/world-data.ts';
 import { Credits } from './hud/Credits.tsx';
 import { Hud } from './hud/Hud.tsx';
-import { focusChat } from './hud/chat-focus.ts';
 import { Landing } from './hud/Landing.tsx';
 import { LoadingScreen } from './hud/LoadingScreen.tsx';
 import { el } from './i18n/el.ts';
 import { listenToKeyboard } from './input/controls.ts';
-import { askWhoPlays, honk, interact, send } from './net/game-connection.ts';
+import { askWhoPlays, honk, interact, toggleMic } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
 import { toggleSound } from './state/settings.ts';
@@ -67,8 +65,7 @@ export function App(): JSX.Element {
       onInteract: interact,
       onHonk: honk,
       onMute: toggleSound,
-      onShoutout: (index) => send(ClientMessage.Shoutout, { index }),
-      onOpenChat: focusChat,
+      onMic: toggleMic,
     });
   }, [isRiding]);
 

@@ -7,27 +7,27 @@ import {
   PLAYERS_PATH,
   ROOM_NAME,
   ServerMessage,
-  type ChatEntry,
   type ClientPayloads,
   type JoinOptions,
   type Order,
   type PlayersNow,
   type PlayerState,
   type Pose,
+  type VoiceAccess,
+  type VoiceSignal,
 } from '@deliveras/shared';
 import { playHorn, playOfferPing } from '../audio/sounds.ts';
 import { el } from '../i18n/el.ts';
 import { clearTraffic, pushTraffic } from '../game/traffic/traffic-view.ts';
 import { syncClock } from '../state/city-time.ts';
-import { addChatLine, expireBubble, Phase, resetGame, useGame, type RiderInfo } from '../state/game-store.ts';
+import { Phase, resetGame, useGame, type RiderInfo } from '../state/game-store.ts';
 import { live } from '../state/live.ts';
+import { VoiceChat } from '../voice/voice-chat.ts';
 
 /** What the room state looks like once decoded: the shared types, in a map. */
 interface RoomState {
   players: ReadonlyMap<string, PlayerState>;
 }
-
-const BUBBLE_MS = 5_000;
 
 const serverUrl = (): string =>
   import.meta.env.VITE_SERVER_URL ??
@@ -50,6 +50,7 @@ export async function askWhoPlays(): Promise<void> {
 }
 
 let room: Room<unknown, RoomState> | null = null;
+let voices: VoiceChat | null = null;
 
 /** Joins the shared city. Progress and failures are reported through the store. */
 export async function startShift(options: JoinOptions): Promise<void> {
@@ -58,10 +59,13 @@ export async function startShift(options: JoinOptions): Promise<void> {
   try {
     const joined = (await new Client(serverUrl()).joinOrCreate(ROOM_NAME, options)) as Room<unknown, RoomState>;
     room = joined;
-    joined.onMessage(ServerMessage.Chat, (entry: ChatEntry) => {
-      const line = addChatLine(entry);
-      setTimeout(() => expireBubble(line), BUBBLE_MS);
+    const voiceChat = new VoiceChat({
+      askAccess: () => send(ClientMessage.VoiceAccess),
+      signal: (signal) => send(ClientMessage.VoiceSignal, signal),
     });
+    voices = voiceChat;
+    joined.onMessage(ServerMessage.VoiceAccess, (access: VoiceAccess | null) => voiceChat.receiveAccess(access));
+    joined.onMessage(ServerMessage.VoiceSignal, (signal: VoiceSignal) => voiceChat.receiveSignal(signal));
     joined.onMessage(ServerMessage.Correction, (pose: Pose) => {
       live.correction = pose;
     });
@@ -75,6 +79,8 @@ export async function startShift(options: JoinOptions): Promise<void> {
     joined.onReconnect(() => useGame.setState({ isReconnecting: false }));
     joined.onLeave(() => {
       room = null;
+      voices = null;
+      voiceChat.leave();
       live.others.clear();
       live.honkedAt.clear();
       clearTraffic();
@@ -99,6 +105,11 @@ export function send<Type extends ClientMessage>(
 export function interact(): void {
   const { status } = useGame.getState().order;
   send(status === OrderStatus.OfferReceived ? ClientMessage.Accept : ClientMessage.Interact);
+}
+
+/** One tap opens the microphone, the next one closes it. */
+export function toggleMic(): void {
+  void voices?.toggleMic();
 }
 
 /** Long enough for the horn to fall silent, short enough for a quick double honk. */

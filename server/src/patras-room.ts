@@ -1,6 +1,5 @@
 import { CloseCode, Room, type Client } from '@colyseus/core';
 import {
-  ChatKind,
   ClientMessage,
   DEFAULT_NICKNAME,
   DEFAULT_SCOOTER_COLOR,
@@ -8,15 +7,14 @@ import {
   encodeTraffic,
   isScooterColor,
   MAX_RIDERS_PER_ROOM,
-  PROXIMITY_RADIUS,
-  sanitizeChatText,
+  MAX_VOICES,
   sanitizeNickname,
   ServerMessage,
-  shoutoutText,
   SYNC_RATE_HZ,
   TRAFFIC_RATE_HZ,
   type ServerPayloads,
   type SpawnPoint,
+  type VoiceAccess,
 } from '@deliveras/shared';
 import { loadCity, type City } from './city.ts';
 import { createDispatcher, type Dispatcher } from './dispatcher.ts';
@@ -24,20 +22,22 @@ import { MovementBudget, parseField, parseImpact, parseMove } from './movement.t
 import { OrderMachine, type OrderTuning } from './order-machine.ts';
 import { PatrasState, PlayerSchema } from './state.ts';
 import { Traffic } from './traffic.ts';
+import { createVoiceAccess, parseVoiceSignal } from './voice.ts';
 
 const ORDER_TICK_MS = 100;
 /** Enough to fill the main streets without jams. */
 const CAR_COUNT = 180;
 /** Less than riders wait between two honks, because the network can bring two closer together. */
 const HONK_COOLDOWN_MS = 200;
-const CHAT_COOLDOWN_MS = 500;
 const RECONNECT_SECONDS = 20;
 /** Metres. A starting place with a rider this close by is taken. */
 const SPAWN_ROOM = 2;
 /** Metres. Nobody stops exactly in line, and riders who share a place can still be told apart. */
 const SPAWN_SCATTER = 0.8;
-/** Moves plus a generous margin for chat, honks and crashes. Beyond this it is a flood. */
+/** Moves plus a generous margin for everything else. Beyond this it is a flood. */
 const MAX_MESSAGES_PER_SECOND = SYNC_RATE_HZ * 3;
+/** Voice signals are long. This is a greeting to and from every voice, twice over; the rest is dropped. */
+const VOICE_SIGNALS = { most: MAX_VOICES * 4, everyMs: 10_000 } as const;
 
 type RiderClient = Client<{ messages: ServerPayloads }>;
 
@@ -46,8 +46,9 @@ interface Rider {
   player: PlayerSchema;
   orders: OrderMachine;
   movement: MovementBudget;
-  lastChatAt: number;
   lastHonkAt: number;
+  /** How many voice signals were sent since when. */
+  voiceSignals: { count: number; since: number };
 }
 
 /** Set by the server when it defines the room; never by clients. */
@@ -55,6 +56,8 @@ export interface PatrasRoomConfig {
   city: City;
   dispatch: Dispatcher;
   tuning?: OrderTuning;
+  /** Lets a rider into the voice chat; `null` when there is none. */
+  voice: () => Promise<VoiceAccess | null>;
 }
 
 let defaultConfig: PatrasRoomConfig | undefined;
@@ -62,7 +65,13 @@ let defaultConfig: PatrasRoomConfig | undefined;
 function getDefaultConfig(): PatrasRoomConfig {
   if (!defaultConfig) {
     const city = loadCity();
-    defaultConfig = { city, dispatch: createDispatcher(city) };
+    const voice = createVoiceAccess({
+      keyId: process.env.TURN_KEY_ID,
+      keyToken: process.env.TURN_KEY_API_TOKEN,
+      // Only `npm run dev` passes it, so a host that forgets the keys has no voice instead of an unsafe one.
+      isDirectAllowed: process.argv.includes('--direct-voice'),
+    });
+    defaultConfig = { city, dispatch: createDispatcher(city), voice };
   }
   return defaultConfig;
 }
@@ -87,10 +96,8 @@ export class PatrasRoom extends Room<{ state: PatrasState; client: RiderClient }
       [ClientMessage.Interact]: (_, rider) => this.interact(rider),
       [ClientMessage.Crash]: (_, rider, message) => rider.orders.crash(performance.now(), parseImpact(message)),
       [ClientMessage.Honk]: (_, rider) => this.honk(rider),
-      [ClientMessage.Chat]: (client, rider, message) =>
-        this.say(client, rider, sanitizeChatText(parseField(message, 'text')), ChatKind.Text),
-      [ClientMessage.Shoutout]: (client, rider, message) =>
-        this.say(client, rider, shoutoutText(parseField(message, 'index')), ChatKind.Shoutout),
+      [ClientMessage.VoiceAccess]: (client) => void this.letIntoVoice(client),
+      [ClientMessage.VoiceSignal]: (client, rider, message) => this.passVoiceSignal(client, rider, message),
     };
     for (const [type, handle] of Object.entries(handlers)) {
       this.onMessage(type, (client: RiderClient, message: unknown) => {
@@ -137,10 +144,11 @@ export class PatrasRoom extends Room<{ state: PatrasState; client: RiderClient }
       player,
       orders: new OrderMachine({ order: player.order, dispatch, zones: city.zones, now, tuning }),
       movement: new MovementBudget(now),
-      lastChatAt: -Infinity,
       lastHonkAt: -Infinity,
+      voiceSignals: { count: 0, since: now },
     });
     this.state.players.set(client.sessionId, player);
+    void this.letIntoVoice(client);
   }
 
   /** Connection lost without leaving: keep the shift (and the wallet) for a short while. */
@@ -189,15 +197,19 @@ export class PatrasRoom extends Room<{ state: PatrasState; client: RiderClient }
     return hasChanges;
   }
 
-  private say(client: RiderClient, rider: Rider, text: string | null, kind: ChatKind): void {
+  private async letIntoVoice(client: RiderClient): Promise<void> {
+    client.send(ServerMessage.VoiceAccess, await this.config.voice());
+  }
+
+  /** Two riders arrange their connection through the server. The sound itself does not pass here. */
+  private passVoiceSignal(client: RiderClient, { voiceSignals }: Rider, message: unknown): void {
+    const signal = parseVoiceSignal(message);
+    const receiver = signal && this.clients.getById(signal.riderId);
+    if (!receiver || receiver === client) return;
     const now = performance.now();
-    if (text === null || now - rider.lastChatAt < CHAT_COOLDOWN_MS) return;
-    rider.lastChatAt = now;
-    const { x, z, nickname } = rider.player;
-    const entry = { senderId: client.sessionId, nickname, text, kind };
-    for (const listener of this.clients) {
-      const other = this.riders.get(listener.sessionId)?.player;
-      if (other && distance(x, z, other.x, other.z) <= PROXIMITY_RADIUS) listener.send(ServerMessage.Chat, entry);
-    }
+    if (now - voiceSignals.since > VOICE_SIGNALS.everyMs) Object.assign(voiceSignals, { count: 0, since: now });
+    voiceSignals.count += 1;
+    if (voiceSignals.count > VOICE_SIGNALS.most) return;
+    receiver.send(ServerMessage.VoiceSignal, { ...signal, riderId: client.sessionId });
   }
 }

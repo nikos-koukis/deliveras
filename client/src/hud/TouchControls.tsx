@@ -5,6 +5,7 @@ import { holdWith, type DriveInput } from '../input/controls.ts';
 import { onTap } from '../input/touch.ts';
 import { honk, interact } from '../net/game-connection.ts';
 import { useGame } from '../state/game-store.ts';
+import { MicButton, Speakers } from './Microphone.tsx';
 
 interface HoldButton {
   control: keyof DriveInput;
@@ -122,7 +123,7 @@ function NextStep(): JSX.Element | null {
   );
 }
 
-/** What the keyboard does on a computer: the left thumb steers and honks, the right one rides and brakes. */
+/** What the keyboard does on a computer: the left thumb steers, honks and opens the microphone, the right one rides and brakes. */
 export function TouchControls(): JSX.Element {
   const online = useGame((state) => Object.keys(state.others).length + 1);
   return (
@@ -131,8 +132,14 @@ export function TouchControls(): JSX.Element {
       // Holding a button long enough would open the browser's menu.
       onContextMenu={(event) => event.preventDefault()}
     >
-      <div className="flex flex-col gap-3">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col items-start gap-3">
+        <div className="flex flex-col items-start gap-1">
+          <Speakers />
+          <p className="rounded bg-ink/70 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white">
+            {el.playing(online)}
+          </p>
+        </div>
+        <div className="flex items-center gap-3">
           <button
             type="button"
             aria-label={el.horn}
@@ -144,9 +151,7 @@ export function TouchControls(): JSX.Element {
               <path d="m18.5 8 2.5-1.5M19 12h3m-3.5 4 2.5 1.5" strokeLinecap="round" />
             </svg>
           </button>
-          <p className="rounded bg-ink/70 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white">
-            {el.playing(online)}
-          </p>
+          <MicButton />
         </div>
         <HoldPad label={el.steering} buttons={STEERING} />
       </div>
