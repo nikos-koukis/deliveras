@@ -3,7 +3,7 @@
 - [ ] Replace the code-drawn car and scooter with real models. Waiting for the downloads in `assets/raw/`; credit
       each author in the game and in `docs/credits.md`.
 - [ ] Measure the frame rate on a mid-range laptop. Only a fast Mac has been tested.
-- [ ] Touch controls. On a phone the page fits, but there is no way to ride.
+- [ ] Try the touch controls and measure the frame rate on real phones. Only emulated ones have been tested.
 - [ ] Decide crashes on the server, or limit how much a client can hide. Today a modified client can report none
       and keep the full tip.
 - [ ] Hills. The city is flat, while the real one climbs towards the castle.

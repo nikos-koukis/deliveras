@@ -1,5 +1,10 @@
 /** Colyseus room name, shared so client and server can never disagree. */
 export const ROOM_NAME = 'patras';
+/** Where the server says over HTTP how many people play right now, as `PlayersNow`. */
+export const PLAYERS_PATH = '/players';
+export interface PlayersNow {
+  players: number;
+}
 export const DEFAULT_SERVER_PORT = 2567;
 
 /** Position updates per second, both client → server and server → clients. */

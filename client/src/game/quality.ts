@@ -1,3 +1,4 @@
+import { hasTouch } from '../input/touch.ts';
 import { Quality } from '../state/settings.ts';
 
 export interface QualityLevel {
@@ -9,7 +10,20 @@ export interface QualityLevel {
   hasEffects: boolean;
 }
 
+/** A phone has few, tiny CSS pixels. With one dot for each, nobody could read a street sign. */
+const TOUCH_PIXEL_RATIO = 2;
+
 export const QUALITY_LEVELS: Readonly<Record<Quality, QualityLevel>> = {
-  [Quality.High]: { maxPixelRatio: 1.5, shadowMap: 4096, shadowReach: 110, hasEffects: true },
-  [Quality.Low]: { maxPixelRatio: 1, shadowMap: 2048, shadowReach: 55, hasEffects: false },
+  [Quality.High]: {
+    maxPixelRatio: hasTouch ? TOUCH_PIXEL_RATIO : 1.5,
+    shadowMap: 4096,
+    shadowReach: 110,
+    hasEffects: true,
+  },
+  [Quality.Low]: {
+    maxPixelRatio: hasTouch ? TOUCH_PIXEL_RATIO : 1,
+    shadowMap: 2048,
+    shadowReach: 55,
+    hasEffects: false,
+  },
 };

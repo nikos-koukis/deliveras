@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { hasTouch } from '../input/touch.ts';
 import { Daytime } from './daytime.ts';
 
 export const Quality = { High: 'high', Low: 'low' } as const;
@@ -34,9 +35,7 @@ function store(key: string, choice: string): void {
 
 /** Choices that belong to this computer, not to the shift. */
 export const useSettings = create<{ quality: Quality; daytime: Daytime; sound: Sound }>()(() => ({
-  quality:
-    storedChoice(STORAGE_KEYS.quality, Quality) ??
-    (matchMedia('(pointer: coarse)').matches ? Quality.Low : Quality.High),
+  quality: storedChoice(STORAGE_KEYS.quality, Quality) ?? (hasTouch ? Quality.Low : Quality.High),
   daytime: storedChoice(STORAGE_KEYS.daytime, Daytime) ?? Daytime.Changing,
   sound: storedChoice(STORAGE_KEYS.sound, Sound) ?? Sound.On,
 }));

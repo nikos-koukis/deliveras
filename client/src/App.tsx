@@ -8,7 +8,7 @@ import { Landing } from './hud/Landing.tsx';
 import { LoadingScreen } from './hud/LoadingScreen.tsx';
 import { el } from './i18n/el.ts';
 import { listenToKeyboard } from './input/controls.ts';
-import { honk, interact, send, wakeServer } from './net/game-connection.ts';
+import { askWhoPlays, honk, interact, send } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
 import { toggleSound } from './state/settings.ts';
@@ -18,7 +18,7 @@ const GameScene = lazy(() => countParts(LoadingStage.Engine, 1)(import('./game/G
 const hasWebgl = document.createElement('canvas').getContext('webgl2') !== null;
 // Starts now instead of after the engine. When it fails, the scene that waits for it says so.
 if (hasWebgl) loadCity().catch(() => undefined);
-if (hasWebgl) wakeServer();
+if (hasWebgl) void askWhoPlays();
 
 function Notice({ children }: { children: ReactNode }): JSX.Element {
   return (
@@ -73,7 +73,8 @@ export function App(): JSX.Element {
   }, [isRiding]);
 
   return (
-    <main className="relative h-full overflow-hidden">
+    // During the ride no gesture may scroll or zoom the page. The start form has to scroll on small screens.
+    <main className={`relative h-full overflow-hidden ${isRiding ? 'touch-none' : ''}`}>
       {hasWebgl && <Scene />}
       {isRiding ? <Hud /> : isReady && <Landing />}
       <LoadingScreen hasWebgl={hasWebgl} />

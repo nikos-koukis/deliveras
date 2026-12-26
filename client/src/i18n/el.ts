@@ -33,7 +33,7 @@ export const el = {
   noWebgl: 'Ο browser σου δεν υποστηρίζει WebGL, οπότε η Πάτρα δεν μπορεί να εμφανιστεί.',
   sceneError: 'Κάτι πήγε στραβά με την τρισδιάστατη πόλη. Κάνε ανανέωση στη σελίδα.',
   tryAgain: 'ΞΑΝΑ',
-  needsKeyboard: 'Το παιχνίδι θέλει πληκτρολόγιο. Σε κινητό βλέπεις μόνο την πόλη.',
+  turnPhone: 'Γύρνα το κινητό στο πλάι. Χωράει πιο πολύς δρόμος και διαβάζεις καλύτερα τις πινακίδες.',
   canvasLabel: 'Τρισδιάστατη Πάτρα με το παπάκι σου και τους άλλους ντελιβεράδες',
 
   controls: [
@@ -45,6 +45,18 @@ export const el = {
     { keys: 'Enter', action: 'μήνυμα' },
     { keys: 'M', action: 'σίγαση' },
   ],
+  touchControls: [
+    { keys: '◀ ▶', action: 'στρίβεις με τον αριστερό αντίχειρα' },
+    { keys: 'Γκάζι', action: 'το κρατάς με τον δεξί' },
+    { keys: 'Φρένο', action: 'αν το κρατήσεις, κάνει όπισθεν' },
+  ],
+  steering: 'Τιμόνι',
+  steerLeft: 'Αριστερά',
+  steerRight: 'Δεξιά',
+  pedals: 'Γκάζι και φρένο',
+  gas: 'ΓΚΑΖΙ',
+  brake: 'ΦΡΕΝΟ',
+  horn: 'Κόρνα',
 
   sea: 'ΘΑΛΑΣΣΑ',
   seaShort: 'Β',
@@ -54,7 +66,9 @@ export const el = {
 
   wallet: 'Τσέπη',
   deliveries: 'Παραδόσεις',
-  online: 'Στον δρόμο',
+  online: 'Παίζουν τώρα',
+  playing: (count: number): string => (count === 1 ? '1 παίζει τώρα' : `${count} παίζουν τώρα`),
+  nobodyPlays: 'Δεν παίζει κανείς τώρα. Κάνε εσύ την αρχή!',
 
   mute: 'Σίγαση',
   muteHint: 'Σίγαση (M)',
@@ -80,6 +94,9 @@ export const el = {
   promptAccept: 'για αποδοχή',
   promptPickup: 'για παραλαβή',
   promptDropoff: 'για παράδοση',
+  touchAccept: 'ΑΠΟΔΟΧΗ',
+  touchPickup: 'ΠΑΡΑΛΑΒΗ',
+  touchDropoff: 'ΠΑΡΑΔΟΣΗ',
 
   daytime: 'Μέρα ή νύχτα',
   daytimes: { changing: 'Αλλάζει', day: 'Μέρα', night: 'Νύχτα' },
@@ -145,7 +162,9 @@ export const el = {
   ],
 
   chatTitle: 'Κουβέντα',
+  chatNews: 'Κουβέντα, νέα μηνύματα',
   chatEmpty: 'Σε ακούν όσοι είναι κοντά σου.',
   chatPlaceholder: 'Πάτα Enter για μήνυμα',
+  chatPlaceholderTouch: 'Γράψε μήνυμα',
   chatInput: 'Μήνυμα σε όσους είναι κοντά',
 } as const;

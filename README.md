@@ -29,7 +29,9 @@ them.
 | `1` `2` `3`     | Shoutouts                                 |
 | `Enter` / `Esc` | Write a message / leave the chat          |
 
-The game needs a keyboard. The page fits a phone screen, but there are no touch controls.
+On phones and tablets the left thumb steers and honks, and the right one holds the gas or the brake. The brake
+reverses once the scooter stands still. One green button accepts an order, picks it up and hands it over. The game
+works upright and on its side; on its side more of the street fits. Drifting needs a keyboard.
 
 If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen.
 

@@ -15,13 +15,17 @@ import { interact } from '../net/game-connection.ts';
 import { useGame } from '../state/game-store.ts';
 
 function Title({ children }: { children: ReactNode }): JSX.Element {
-  return <h2 className="font-display text-3xl leading-none font-extrabold">{children}</h2>;
+  return (
+    <h2 className="font-display text-3xl leading-none font-extrabold pointer-coarse:text-xl pointer-coarse:leading-none">
+      {children}
+    </h2>
+  );
 }
 
 function Meter({ label, value, color }: { label: string; value: number; color: string }): JSX.Element {
   return (
     <div className="flex flex-col gap-1">
-      <div className="flex justify-between text-sm font-semibold">
+      <div className="flex justify-between text-sm font-semibold pointer-coarse:text-xs">
         <span>{label}</span>
         <span className="tabular-nums">{value}%</span>
       </div>
@@ -45,8 +49,10 @@ function Meter({ label, value, color }: { label: string; value: number; color: s
 /** The address in words, plus the nearest corner: everything a rider gets instead of GPS. */
 function Clue({ poi, anchor }: { poi: POI; anchor: PoiAnchor }): JSX.Element {
   return (
-    <div className="flex flex-col gap-1.5">
-      <p className="text-[1.05rem] leading-snug font-medium">{formatClue(poi, anchor)}</p>
+    <div className="flex flex-col gap-1.5 pointer-coarse:gap-0.5">
+      <p className="text-[1.05rem] leading-snug font-medium pointer-coarse:text-sm pointer-coarse:leading-tight">
+        {formatClue(poi, anchor)}
+      </p>
       <p className="text-sm text-ink-soft">
         {el.crossStreet} <strong className="font-semibold text-ink">{anchor.crossStreetLabel}</strong>
       </p>
@@ -64,7 +70,13 @@ function Amount({ label, cents, isTotal = false }: { label: string; cents: numbe
       }
     >
       <dt>{label}</dt>
-      <dd className={isTotal ? 'font-display text-4xl leading-none font-extrabold tabular-nums' : 'tabular-nums'}>
+      <dd
+        className={
+          isTotal
+            ? 'font-display text-4xl leading-none font-extrabold tabular-nums pointer-coarse:text-2xl pointer-coarse:leading-none'
+            : 'tabular-nums'
+        }
+      >
         {formatEuros(cents)}
       </dd>
     </div>
@@ -93,8 +105,11 @@ function OrderScreen({ order, city }: { order: Order; city: City }): JSX.Element
             {order.offerSecondsLeft} {el.seconds}
           </span>
         </div>
-        <p className="text-lg leading-tight font-semibold">
-          {shop.name} <span className="block text-sm font-medium text-ink-soft">{el.shopTypes[shop.type]}</span>
+        <p className="text-lg leading-tight font-semibold pointer-coarse:text-base pointer-coarse:leading-tight">
+          {shop.name}{' '}
+          <span className="block text-sm font-medium text-ink-soft pointer-coarse:hidden">
+            {el.shopTypes[shop.type]}
+          </span>
         </p>
         <Clue poi={shop} anchor={anchors[shop.id]!} />
         <dl>
@@ -103,7 +118,7 @@ function OrderScreen({ order, city }: { order: Order; city: City }): JSX.Element
         <button
           type="button"
           onClick={interact}
-          className="flex cursor-pointer items-center justify-center gap-2 rounded bg-orange px-4 pt-2.5 pb-2 font-display text-2xl leading-none font-extrabold text-ink transition hover:brightness-110 active:translate-y-px"
+          className="flex cursor-pointer items-center justify-center gap-2 rounded bg-orange px-4 pt-2.5 pb-2 font-display text-2xl leading-none font-extrabold text-ink transition hover:brightness-110 active:translate-y-px pointer-coarse:hidden"
         >
           {el.accept} <kbd className="rounded bg-ink px-2 pt-1 pb-0.5 text-lg leading-none text-white">E</kbd>
         </button>
@@ -114,7 +129,9 @@ function OrderScreen({ order, city }: { order: Order; city: City }): JSX.Element
     return (
       <>
         <Title>{el.toShop}</Title>
-        <p className="text-lg leading-tight font-semibold">{shop.name}</p>
+        <p className="text-lg leading-tight font-semibold pointer-coarse:text-base pointer-coarse:leading-tight">
+          {shop.name}
+        </p>
         <Clue poi={shop} anchor={anchors[shop.id]!} />
       </>
     );
@@ -135,12 +152,14 @@ function OrderScreen({ order, city }: { order: Order; city: City }): JSX.Element
     <>
       <Title>{order.status === OrderStatus.PickedUp ? el.pickedUp : el.toHouse}</Title>
       <Clue poi={house} anchor={anchors[house.id]!} />
-      <Meter label={el.heat} value={order.heat} color={order.heat > 35 ? 'var(--color-orange)' : '#4a86b8'} />
-      <Meter
-        label={el.integrity}
-        value={order.integrity}
-        color={order.integrity > 45 ? 'var(--color-good)' : 'var(--color-bad)'}
-      />
+      <div className="flex flex-col gap-3 *:flex-1 pointer-coarse:flex-row">
+        <Meter label={el.heat} value={order.heat} color={order.heat > 35 ? 'var(--color-orange)' : '#4a86b8'} />
+        <Meter
+          label={el.integrity}
+          value={order.integrity}
+          color={order.integrity > 45 ? 'var(--color-good)' : 'var(--color-bad)'}
+        />
+      </div>
     </>
   );
 }
@@ -160,21 +179,21 @@ export function Phone(): JSX.Element {
   return (
     <aside
       aria-label={el.phone}
-      className="absolute right-4 bottom-0 w-[min(18.5rem,calc(100vw-2rem))] max-md:bottom-38"
+      className="absolute right-4 bottom-0 w-[min(18.5rem,calc(100vw-2rem))] select-none max-md:bottom-38 pointer-coarse:top-15 pointer-coarse:right-2 pointer-coarse:bottom-auto pointer-coarse:w-64 pointer-coarse:landscape:top-2 pointer-coarse:portrait:w-[calc(100vw-1rem)]"
     >
       <div
-        className={`rounded-t-[1.9rem] rounded-b-[1.4rem] bg-[#14161b] p-2.5 shadow-2xl ${isOffer ? 'animate-ring' : ''}`}
+        className={`rounded-t-[1.9rem] rounded-b-[1.4rem] bg-[#14161b] p-2.5 shadow-2xl pointer-coarse:rounded-xl pointer-coarse:p-1 ${isOffer ? 'animate-ring' : ''}`}
       >
         <div
           aria-live="polite"
-          className="flex min-h-52 flex-col gap-3 rounded-[1.35rem] bg-paper px-4 pt-3 pb-4 max-md:min-h-0"
+          className="flex min-h-52 flex-col gap-3 rounded-[1.35rem] bg-paper px-4 pt-3 pb-4 max-md:min-h-0 pointer-coarse:min-h-0 pointer-coarse:gap-1.5 pointer-coarse:rounded-lg pointer-coarse:px-3 pointer-coarse:py-2"
         >
-          <span aria-hidden className="mx-auto h-1.5 w-14 rounded-full bg-ink/20" />
+          <span aria-hidden className="mx-auto h-1.5 w-14 rounded-full bg-ink/20 pointer-coarse:hidden" />
           <OrderScreen order={order} city={city} />
         </div>
       </div>
       {/* Clamp and stem of the handlebar mount */}
-      <div aria-hidden className="mx-auto flex w-fit flex-col items-center max-md:hidden">
+      <div aria-hidden className="mx-auto flex w-fit flex-col items-center max-md:hidden pointer-coarse:hidden">
         <span className="h-3 w-28 rounded-b-md bg-[#2c2e34]" />
         <span className="h-6 w-8 bg-[#3a3d44]" />
       </div>

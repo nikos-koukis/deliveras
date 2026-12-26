@@ -4,12 +4,14 @@ import {
   decodeTraffic,
   DEFAULT_SERVER_PORT,
   OrderStatus,
+  PLAYERS_PATH,
   ROOM_NAME,
   ServerMessage,
   type ChatEntry,
   type ClientPayloads,
   type JoinOptions,
   type Order,
+  type PlayersNow,
   type PlayerState,
   type Pose,
 } from '@deliveras/shared';
@@ -32,12 +34,19 @@ const serverUrl = (): string =>
   `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.hostname}:${DEFAULT_SERVER_PORT}`;
 
 /**
- * A free host puts the server to sleep when nobody plays, and waking takes about a minute. Any request wakes it.
- * The answer does not matter, and a server that is really down is reported when the shift starts.
+ * Asks how many people play. The first call also wakes the server: a free host puts it to sleep when nobody
+ * plays, and waking takes about a minute. A server that is really down is reported when the shift starts.
  */
-export function wakeServer(): void {
-  const address = new URL('/__healthcheck', serverUrl().replace(/^ws/, 'http'));
-  fetch(address, { mode: 'no-cors' }).catch(() => undefined);
+export async function askWhoPlays(): Promise<void> {
+  let playersNow: number | null = null;
+  try {
+    const response = await fetch(new URL(PLAYERS_PATH, serverUrl().replace(/^ws/, 'http')));
+    const { players } = (await response.json()) as Partial<PlayersNow>;
+    if (typeof players === 'number') playersNow = players;
+  } catch {
+    // Then the start form simply does not say.
+  }
+  useGame.setState({ playersNow });
 }
 
 let room: Room<unknown, RoomState> | null = null;

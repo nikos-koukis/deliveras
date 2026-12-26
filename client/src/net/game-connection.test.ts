@@ -1,9 +1,13 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /** Loaded late, because the modules it brings along ask the browser for preferences right away. */
-const wakeServer = async (): Promise<void> => (await import('./game-connection.ts')).wakeServer();
+const askWhoPlays = async (): Promise<number | null> => {
+  const { useGame } = await import('../state/game-store.ts');
+  await (await import('./game-connection.ts')).askWhoPlays();
+  return useGame.getState().playersNow;
+};
 
-describe('waking the server', () => {
+describe('asking who plays', () => {
   beforeEach(() => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('location', { protocol: 'http:', hostname: 'localhost', search: '' });
@@ -15,25 +19,29 @@ describe('waking the server', () => {
   });
 
   it.each([
-    ['wss://game.example.com', 'https://game.example.com/__healthcheck'],
-    ['ws://localhost:2599', 'http://localhost:2599/__healthcheck'],
-    ['https://game.example.com', 'https://game.example.com/__healthcheck'],
-    [undefined, 'http://localhost:2567/__healthcheck'],
-  ])('knocks on %s over HTTP', async (server, expected) => {
+    ['wss://game.example.com', 'https://game.example.com/players'],
+    ['ws://localhost:2599', 'http://localhost:2599/players'],
+    ['https://game.example.com', 'https://game.example.com/players'],
+    [undefined, 'http://localhost:2567/players'],
+  ])('asks %s over HTTP', async (server, expected) => {
     const asked: string[] = [];
     vi.stubEnv('VITE_SERVER_URL', server);
     vi.stubGlobal('fetch', (address: URL) => {
       asked.push(address.href);
-      return Promise.resolve();
+      return Promise.resolve(Response.json({ players: 3 }));
     });
-    await wakeServer();
+    expect(await askWhoPlays()).toBe(3);
     expect(asked).toEqual([expected]);
   });
 
-  // Vitest fails the run when a rejection is left unhandled.
-  it('stays quiet when nobody answers', async () => {
-    vi.stubEnv('VITE_SERVER_URL', 'ws://localhost:1');
-    vi.stubGlobal('fetch', () => Promise.reject(new TypeError('Failed to fetch')));
-    await expect(wakeServer()).resolves.toBeUndefined();
+  it.each([
+    ['nobody answers', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['an older server does not know the question', () => Promise.resolve(new Response('Not Found', { status: 404 }))],
+    ['the answer makes no sense', () => Promise.resolve(Response.json({ players: 'many' }))],
+  ])('does not say when %s', async (_, answer) => {
+    vi.stubGlobal('fetch', () => Promise.resolve(Response.json({ players: 2 })));
+    expect(await askWhoPlays()).toBe(2);
+    vi.stubGlobal('fetch', answer);
+    expect(await askWhoPlays()).toBeNull();
   });
 });

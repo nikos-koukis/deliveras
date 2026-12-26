@@ -42,6 +42,8 @@ export interface GameState {
   chat: readonly ChatLine[];
   /** Latest line per rider, shown as a speech bubble until it expires. */
   bubbles: Readonly<Record<string, ChatLine>>;
+  /** How many people play, as the server told the start form. Null until it answers. */
+  playersNow: number | null;
   /** True while the rider is close enough to the target to press E. */
   isInZone: boolean;
 }
@@ -58,6 +60,7 @@ const initialState: GameState = {
   deliveries: 0,
   chat: [],
   bubbles: {},
+  playersNow: null,
   isInZone: false,
 };
 

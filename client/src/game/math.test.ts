@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { bearingOffset, easing, headingToBearing, lerpAngle, wrapAngle } from './math.ts';
+import { bearingOffset, easing, fitViewAngle, headingToBearing, lerpAngle, wrapAngle } from './math.ts';
 
 describe('angles', () => {
   it('wrap to (-π, π]', () => {
@@ -34,5 +34,21 @@ describe('compass', () => {
     expect(bearingOffset(90, 0)).toBe(-90);
     expect(bearingOffset(350, 0)).toBe(10);
     expect(bearingOffset(0, 180)).toBe(180);
+  });
+});
+
+describe('fitViewAngle', () => {
+  const across = (angle: number, aspect: number): number =>
+    (2 * Math.atan(Math.tan((angle * Math.PI) / 360) * aspect) * 180) / Math.PI;
+
+  it('leaves wide screens alone', () => {
+    expect(fitViewAngle(58, 16 / 9, 48)).toBe(58);
+    expect(fitViewAngle(67, 844 / 340, 48)).toBe(67);
+  });
+
+  it('shows enough of the street on an upright phone', () => {
+    const upright = 390 / 844;
+    expect(across(58, upright)).toBeLessThan(30);
+    expect(across(fitViewAngle(58, upright, 48), upright)).toBeCloseTo(48);
   });
 });

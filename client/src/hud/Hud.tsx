@@ -1,11 +1,14 @@
 import { Suspense, type JSX } from 'react';
 import { el } from '../i18n/el.ts';
+import { hasTouch } from '../input/touch.ts';
 import { useGame } from '../state/game-store.ts';
 import { ActionPrompt } from './ActionPrompt.tsx';
 import { Chat } from './Chat.tsx';
 import { Compass } from './Compass.tsx';
 import { MuteButton } from './MuteButton.tsx';
 import { Phone } from './Phone.tsx';
+import { TouchChat } from './TouchChat.tsx';
+import { TouchControls } from './TouchControls.tsx';
 import { Wallet } from './Wallet.tsx';
 
 /** Overlay for the ride. The container ignores the pointer; its panels take it back. */
@@ -16,11 +19,11 @@ export function Hud(): JSX.Element {
       <Compass />
       <Wallet />
       <MuteButton />
-      <Chat />
+      {hasTouch ? <TouchChat /> : <Chat />}
       <Suspense fallback={null}>
         <Phone />
       </Suspense>
-      <ActionPrompt />
+      {hasTouch ? <TouchControls /> : <ActionPrompt />}
       {isReconnecting && (
         <p
           role="alert"

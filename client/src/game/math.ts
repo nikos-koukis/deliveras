@@ -32,6 +32,18 @@ export function bearingOffset(bearing: number, mark: number): number {
   return offset > 180 ? offset - 360 : offset;
 }
 
+/**
+ * three.js measures the view from top to bottom, so an upright phone shows only a slit of the street.
+ * Widens that angle (degrees) until at least `leastAcross` fit from side to side.
+ *
+ * @example
+ * fitViewAngle(58, 390 / 844, 50) // 90
+ */
+export function fitViewAngle(angle: number, aspect: number, leastAcross: number): number {
+  const needed = 2 * Math.atan(Math.tan((leastAcross * Math.PI) / 360) / aspect);
+  return Math.max(angle, (needed * 180) / Math.PI);
+}
+
 /** A turn about the vertical axis as the quaternion Rapier wants. */
 export const toRotation = (rotY: number): { x: number; y: number; z: number; w: number } => ({
   x: 0,

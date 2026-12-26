@@ -5,11 +5,11 @@ import { useRef } from 'react';
 import { PerspectiveCamera, Vector3 } from 'three';
 import { Phase, useGame } from '../state/game-store.ts';
 import { live } from '../state/live.ts';
-import { easing, lerpAngle } from './math.ts';
+import { easing, fitViewAngle, lerpAngle } from './math.ts';
 
 const CHASE = { back: 6.4, up: 3.1, lookAhead: 5, lookUp: 1.7, minBack: 1.6 } as const;
 const ORBIT = { radius: 95, height: 52, speed: 0.035 } as const;
-const FOV = { base: 58, boost: 9 } as const;
+const FOV = { base: 58, boost: 9, leastAcross: 48 } as const;
 /** Seconds the camera takes to fly down from the overview to the scooter. */
 const SWOOP = 1.8;
 
@@ -52,9 +52,10 @@ export function CameraRig(): null {
       from.lerp(chase, t);
       look.lerp(chaseLook, t);
 
-      if (camera instanceof PerspectiveCamera && !isCalm) {
-        const fov = FOV.base + FOV.boost * clamp(speed / MAX_SPEED, 0, 1);
-        camera.fov += (fov - camera.fov) * easing(4, delta);
+      if (camera instanceof PerspectiveCamera) {
+        const boost = isCalm ? 0 : FOV.boost * clamp(speed / MAX_SPEED, 0, 1);
+        const fov = fitViewAngle(FOV.base + boost, camera.aspect, FOV.leastAcross);
+        camera.fov += (fov - camera.fov) * (isCalm ? 1 : easing(4, delta));
         camera.updateProjectionMatrix();
       }
     } else {

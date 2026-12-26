@@ -4,10 +4,12 @@ import {
   decodeTraffic,
   ORDER_TUNING,
   OrderStatus,
+  PLAYERS_PATH,
   ROOM_NAME,
   ServerMessage,
   SHOUTOUTS,
   type ChatEntry,
+  type PlayersNow,
   type PlayerState,
   type Point,
   type Pose,
@@ -106,6 +108,13 @@ function recordChat(room: ClientRoom): ChatEntry[] {
   const entries: ChatEntry[] = [];
   room.onMessage(ServerMessage.Chat, (entry: ChatEntry) => entries.push(entry));
   return entries;
+}
+
+const playersAddress = (): string => endpoint.replace('ws', 'http') + PLAYERS_PATH;
+
+async function countPlayers(): Promise<number> {
+  const response = await fetch(playersAddress());
+  return ((await response.json()) as PlayersNow).players;
 }
 
 /** How many honks of this rider reached the room of a listener: the client plays one for each update that has it on. */
@@ -247,6 +256,7 @@ describe('PatrasRoom', () => {
     await isBack;
     expect(maria.state.players.size).toBe(2);
     expect(me(nikos)).toMatchObject({ nickname: 'Νίκος', x, z });
+    expect(await countPlayers()).toBe(2);
     const heard = countHonks(maria, nikos.sessionId);
     nikos.send(ClientMessage.Honk);
     await vi.waitFor(() => expect(heard()).toBe(1));
@@ -263,6 +273,19 @@ describe('PatrasRoom', () => {
     seenByServer?.leave(CloseCode.GOING_AWAY);
     rooms.splice(rooms.indexOf(nikos), 1);
     await vi.waitFor(() => expect(maria.state.players.size).toBe(1));
+  });
+
+  it('tells pages on other sites how many people play', async () => {
+    const origin = 'https://page.example.com';
+    const response = await fetch(playersAddress(), { headers: { Origin: origin } });
+    expect(response.headers.get('Access-Control-Allow-Origin')).toBe(origin);
+    expect(await response.json()).toEqual({ players: 0 });
+    await join('Μαρία');
+    const nikos = await join('Νίκος');
+    expect(await countPlayers()).toBe(2);
+    rooms.splice(rooms.indexOf(nikos), 1);
+    await nikos.leave();
+    await vi.waitFor(async () => expect(await countPlayers()).toBe(1));
   });
 
   it('sends the same moving cars and clock to everyone', async () => {

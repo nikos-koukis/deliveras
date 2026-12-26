@@ -5,14 +5,39 @@ import {
   SCOOTER_COLORS,
   type ScooterColor,
 } from '@deliveras/shared';
-import { useState, type FormEvent, type JSX } from 'react';
+import { useEffect, useState, type FormEvent, type JSX } from 'react';
 import { unlockAudio } from '../audio/sounds.ts';
 import { el } from '../i18n/el.ts';
-import { startShift } from '../net/game-connection.ts';
+import { hasTouch } from '../input/touch.ts';
+import { askWhoPlays, startShift } from '../net/game-connection.ts';
 import { Phase, useGame } from '../state/game-store.ts';
 import { DaytimeToggle } from './DaytimeToggle.tsx';
 import { GraphicsToggle } from './GraphicsToggle.tsx';
 import { StreetSignTitle } from './StreetSignTitle.tsx';
+
+const PLAYERS_REFRESH_MS = 20_000;
+
+/** Whether there is company out there. Says nothing until the server has answered. */
+function PlayersNow(): JSX.Element | null {
+  const players = useGame((state) => state.playersNow);
+
+  useEffect(() => {
+    void askWhoPlays();
+    const timer = setInterval(() => {
+      // A forgotten tab must not keep the server awake.
+      if (!document.hidden) void askWhoPlays();
+    }, PLAYERS_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, []);
+
+  if (players === null) return null;
+  return (
+    <p className="flex items-center gap-2 text-sm font-semibold">
+      <span aria-hidden className={`size-2.5 rounded-full ${players > 0 ? 'bg-good' : 'bg-ink/30'}`} />
+      {players > 0 ? el.playing(players) : el.nobodyPlays}
+    </p>
+  );
+}
 
 const COLORS = Object.entries(SCOOTER_COLORS) as Array<[ScooterColor, string]>;
 
@@ -39,6 +64,7 @@ export function Landing(): JSX.Element {
         <StreetSignTitle />
         <form noValidate onSubmit={submit} className="flex flex-col gap-5 rounded-md bg-paper p-5 shadow-xl sm:p-6">
           <p className="text-[0.95rem] leading-relaxed text-ink-soft">{el.tagline}</p>
+          <PlayersNow />
 
           <label className="flex flex-col gap-1.5 text-sm font-semibold">
             {el.nickname}
@@ -102,9 +128,9 @@ export function Landing(): JSX.Element {
               {connectionError}
             </p>
           )}
-          <p className="hidden text-sm font-medium text-ink-soft pointer-coarse:block">{el.needsKeyboard}</p>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-dashed border-ink/25 pt-4 text-sm pointer-coarse:hidden">
-            {el.controls.map(({ keys, action }) => (
+          <p className="hidden text-sm font-medium pointer-coarse:portrait:block">{el.turnPhone}</p>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-dashed border-ink/25 pt-4 text-sm">
+            {(hasTouch ? el.touchControls : el.controls).map(({ keys, action }) => (
               <div key={keys} className="contents">
                 <dt className="font-semibold">{keys}</dt>
                 <dd className="text-ink-soft">{action}</dd>

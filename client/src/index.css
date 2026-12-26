@@ -50,6 +50,8 @@ body,
 body {
   margin: 0;
   overflow: hidden;
+  /* Pulling down with a thumb must not reload the page. */
+  overscroll-behavior: none;
   background: var(--color-sky);
   color: var(--color-ink);
   font-family: var(--font-body);

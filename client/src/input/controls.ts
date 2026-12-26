@@ -22,10 +22,23 @@ export interface DriveInput {
   brake: boolean;
 }
 
-/** Read by the physics step; written by the keyboard listeners below. */
+/** Read by the physics step; written by the keyboard listeners and the touch buttons below. */
 export const driveInput: DriveInput = { forward: false, back: false, left: false, right: false, brake: false };
 
+/** Pointer id of a finger on the glass → the control it holds. */
+const fingers = new Map<number, keyof DriveInput>();
+
+/** The touch counterpart of a held key. A finger holds one control at a time; `null` lets go. */
+export function holdWith(finger: number, control: keyof DriveInput | null): void {
+  const before = fingers.get(finger);
+  if (control) fingers.set(finger, control);
+  else fingers.delete(finger);
+  if (before && !Array.from(fingers.values()).includes(before)) driveInput[before] = false;
+  if (control) driveInput[control] = true;
+}
+
 export function releaseAll(): void {
+  fingers.clear();
   for (const key of Object.values(DRIVE_KEYS)) driveInput[key] = false;
 }
 
