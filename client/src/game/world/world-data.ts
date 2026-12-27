@@ -1,3 +1,4 @@
+import { download } from '../../net/download.ts';
 import { countParts, LoadingStage } from '../../state/loading.ts';
 import type { HousePoi, PoiFile, POI, ShopPoi, WorldData } from '@deliveras/shared';
 import poisUrl from '@deliveras/shared/data/patras-pois.json?url';
@@ -14,9 +15,7 @@ export interface City {
 }
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Could not load ${url}: ${response.status}`);
-  return (await response.json()) as T;
+  return JSON.parse(await (await download(url)).text()) as T;
 }
 
 async function fetchCity(): Promise<City> {

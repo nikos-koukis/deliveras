@@ -7,12 +7,20 @@ import { LoadingScreen } from './hud/LoadingScreen.tsx';
 import { el } from './i18n/el.ts';
 import { listenToKeyboard } from './input/controls.ts';
 import { hasTouch } from './input/touch.ts';
+import { download } from './net/download.ts';
 import { askWhoPlays, honk, interact, toggleMic } from './net/game-connection.ts';
 import { Phase, useGame } from './state/game-store.ts';
 import { countParts, LoadingStage, useLoading } from './state/loading.ts';
 import { toggleSound } from './state/settings.ts';
 
-const GameScene = lazy(() => countParts(LoadingStage.Engine, 1)(import('./game/GameScene.tsx')));
+/** A browser that gets stuck on an `import` never asks again. So the files come first, and it finds them on the device. */
+async function importScene(): Promise<typeof import('./game/GameScene.tsx')> {
+  const files = document.querySelectorAll<HTMLMetaElement>('meta[name=scene-file]');
+  await Promise.all(Array.from(files, ({ content }) => download(content)));
+  return import('./game/GameScene.tsx');
+}
+
+const GameScene = lazy(() => countParts(LoadingStage.Engine, 1)(importScene()));
 
 const hasWebgl = document.createElement('canvas').getContext('webgl2') !== null;
 // Starts now instead of after the engine. When it fails, the scene that waits for it says so.

@@ -1,6 +1,9 @@
 import { PROXIMITY_RADIUS } from '@deliveras/shared';
+import { hasTouch } from '../input/touch.ts';
+import { download } from '../net/download.ts';
 import { countParts, LoadingStage } from '../state/loading.ts';
 import { Sound, useSettings } from '../state/settings.ts';
+import { claimAudioSession } from './audio-session.ts';
 import type { EngineMix } from './engine.ts';
 
 const FILES = { horn: 'scooter-horn.wav', engineIdle: 'engine-idle.wav', engineRun: 'engine-run.wav' } as const;
@@ -29,6 +32,7 @@ export function prepareAudio(): Promise<void> {
 
 async function openAudio(): Promise<void> {
   try {
+    claimAudioSession();
     const audio = new AudioContext();
     const volume = (): number => (useSettings.getState().sound === Sound.Off ? 0 : 1);
     const output = new GainNode(audio, { gain: volume() });
@@ -45,9 +49,8 @@ async function openAudio(): Promise<void> {
 /** One that is missing leaves the others alone. */
 async function loadRecording(audio: AudioContext, name: Recording): Promise<void> {
   try {
-    const response = await fetch(`${import.meta.env.BASE_URL}sounds/${FILES[name]}`);
-    if (!response.ok) throw new Error(`${FILES[name]}: ${response.status}`);
-    recordings[name] = await audio.decodeAudioData(await response.arrayBuffer());
+    const file = await download(`${import.meta.env.BASE_URL}sounds/${FILES[name]}`);
+    recordings[name] = await audio.decodeAudioData(await file.arrayBuffer());
   } catch (error) {
     console.warn('A sound is missing:', error);
   }
@@ -56,9 +59,27 @@ async function loadRecording(audio: AudioContext, name: Recording): Promise<void
 /** For listening to what comes in. The voices of the others are not played through it. */
 export const getAudio = (): AudioContext | null => context;
 
-/** Browsers only allow sound after a user gesture: call this from the start button. */
+/** Does nothing while the sound is on. Fails during a phone call, and then the next touch tries again. */
+function wakeAudio(): void {
+  if (context && context.state !== 'running') context.resume().catch(() => undefined);
+}
+
+/** A phone in the pocket must not hum on. On a computer riders do listen while they look at another window. */
+function followPage(): void {
+  if (!document.hidden) wakeAudio();
+  else if (hasTouch) context?.suspend().catch(() => undefined);
+}
+
+/**
+ * Browsers only allow sound after a user gesture: call this from the start button. A phone puts the sound to
+ * sleep again when somebody calls or the screen locks, so from then on every touch wakes it up.
+ */
 export function unlockAudio(): void {
-  void context?.resume();
+  wakeAudio();
+  // Adding the same listener twice has no effect.
+  window.addEventListener('pointerup', wakeAudio);
+  window.addEventListener('keydown', wakeAudio);
+  document.addEventListener('visibilitychange', followPage);
 }
 
 /** A recording that starts over at its end. */

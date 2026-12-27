@@ -4,8 +4,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 class FakeAudioContext {
   static opened = 0;
   static resumed = 0;
+  static last: FakeAudioContext;
+  state: AudioContextState = 'suspended';
   constructor() {
     FakeAudioContext.opened += 1;
+    FakeAudioContext.last = this;
   }
   currentTime = 0;
   destination = {};
@@ -14,6 +17,11 @@ class FakeAudioContext {
   }
   resume(): Promise<void> {
     FakeAudioContext.resumed += 1;
+    this.state = 'running';
+    return Promise.resolve();
+  }
+  suspend(): Promise<void> {
+    this.state = 'suspended';
     return Promise.resolve();
   }
 }
@@ -43,11 +51,14 @@ describe('sound while the city loads', () => {
     vi.stubGlobal('AudioContext', FakeAudioContext);
     vi.stubGlobal('GainNode', FakeGainNode);
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', Object.assign(new EventTarget(), { hidden: false }));
     vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
     vi.spyOn(console, 'warn').mockImplementation(() => undefined);
   });
   afterEach(() => {
+    vi.useRealTimers();
     vi.unstubAllGlobals();
     vi.restoreAllMocks();
   });
@@ -76,9 +87,12 @@ describe('sound while the city loads', () => {
   });
 
   it('does not hold up the game when the recordings are missing', async () => {
+    vi.useFakeTimers();
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 404 })));
     const { sounds, soundDone } = await freshModules();
-    await sounds.prepareAudio();
+    const prepared = sounds.prepareAudio();
+    await vi.runAllTimersAsync();
+    await prepared;
     expect(soundDone()).toBe(1);
     expect(sounds.startEngine()).toBeNull();
     // The other sounds need no file.
@@ -92,5 +106,78 @@ describe('sound while the city loads', () => {
     await sounds.prepareAudio();
     expect(soundDone()).toBe(1);
     expect(() => sounds.unlockAudio()).not.toThrow();
+  });
+});
+
+describe('sound that a phone has put to sleep', () => {
+  let page: EventTarget & { hidden: boolean };
+  const sound = (): AudioContextState => FakeAudioContext.last.state;
+  const showPage = (isShown: boolean): void => {
+    page.hidden = !isShown;
+    page.dispatchEvent(new Event('visibilitychange'));
+  };
+
+  /** A shift that has just begun, on a phone or on a computer. */
+  const begin = async (hasTouch: boolean): Promise<void> => {
+    vi.stubGlobal('matchMedia', () => ({ matches: hasTouch }));
+    const { sounds } = await freshModules();
+    await sounds.prepareAudio();
+    window.dispatchEvent(new Event('pointerup'));
+    // Only the start button may wake it for the first time.
+    expect(sound()).toBe('suspended');
+    sounds.unlockAudio();
+    expect(sound()).toBe('running');
+  };
+
+  beforeEach(() => {
+    page = Object.assign(new EventTarget(), { hidden: false });
+    vi.stubGlobal('AudioContext', FakeAudioContext);
+    vi.stubGlobal('GainNode', FakeGainNode);
+    vi.stubGlobal('window', new EventTarget());
+    vi.stubGlobal('document', page);
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => undefined });
+    vi.stubGlobal('fetch', () => Promise.resolve(new Response(new ArrayBuffer(8))));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  it.each(['pointerup', 'keydown'])('comes back with the next %s', async (gesture) => {
+    await begin(true);
+    FakeAudioContext.last.state = 'interrupted';
+    window.dispatchEvent(new Event(gesture));
+    expect(sound()).toBe('running');
+  });
+
+  it('is left alone while it is on', async () => {
+    await begin(true);
+    FakeAudioContext.resumed = 0;
+    window.dispatchEvent(new Event('pointerup'));
+    expect(FakeAudioContext.resumed).toBe(0);
+  });
+
+  it('tries again when the phone refuses, as it does during a call', async () => {
+    await begin(true);
+    FakeAudioContext.last.state = 'interrupted';
+    vi.spyOn(FakeAudioContext.last, 'resume').mockRejectedValueOnce(new Error('InvalidStateError'));
+    window.dispatchEvent(new Event('pointerup'));
+    expect(sound()).toBe('interrupted');
+    window.dispatchEvent(new Event('pointerup'));
+    expect(sound()).toBe('running');
+  });
+
+  it('sleeps while a phone shows something else, and comes back with the page', async () => {
+    await begin(true);
+    showPage(false);
+    expect(sound()).toBe('suspended');
+    showPage(true);
+    expect(sound()).toBe('running');
+  });
+
+  it('goes on behind another window on a computer', async () => {
+    await begin(false);
+    showPage(false);
+    expect(sound()).toBe('running');
   });
 });
