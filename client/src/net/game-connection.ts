@@ -23,6 +23,7 @@ import { syncClock } from '../state/city-time.ts';
 import { Phase, resetGame, useGame, type RiderInfo } from '../state/game-store.ts';
 import { live } from '../state/live.ts';
 import { VoiceChat } from '../voice/voice-chat.ts';
+import { createDelayMeter } from './delay.ts';
 
 /** What the room state looks like once decoded: the shared types, in a map. */
 interface RoomState {
@@ -51,6 +52,7 @@ export async function askWhoPlays(): Promise<void> {
 
 let room: Room<unknown, RoomState> | null = null;
 let voices: VoiceChat | null = null;
+let delayMeter: ReturnType<typeof createDelayMeter> | null = null;
 
 /** Joins the shared city. Progress and failures are reported through the store. */
 export async function startShift(options: JoinOptions): Promise<void> {
@@ -59,6 +61,7 @@ export async function startShift(options: JoinOptions): Promise<void> {
   try {
     const joined = (await new Client(serverUrl()).joinOrCreate(ROOM_NAME, options)) as Room<unknown, RoomState>;
     room = joined;
+    delayMeter = createDelayMeter(joined);
     const voiceChat = new VoiceChat({
       askAccess: () => send(ClientMessage.VoiceAccess),
       signal: (signal) => send(ClientMessage.VoiceSignal, signal),
@@ -76,10 +79,15 @@ export async function startShift(options: JoinOptions): Promise<void> {
     });
     joined.onStateChange((state) => applyState(joined.sessionId, state));
     joined.onDrop(() => useGame.setState({ isReconnecting: true }));
-    joined.onReconnect(() => useGame.setState({ isReconnecting: false }));
+    joined.onReconnect(() => {
+      // The answer to an open question was lost with the old connection.
+      delayMeter = createDelayMeter(joined);
+      useGame.setState({ isReconnecting: false });
+    });
     joined.onLeave(() => {
       room = null;
       voices = null;
+      delayMeter = null;
       voiceChat.leave();
       live.others.clear();
       live.honkedAt.clear();
@@ -99,6 +107,11 @@ export function send<Type extends ClientMessage>(
 ): void {
   if (!room || useGame.getState().isReconnecting) return;
   room.send(type, payload[0]);
+}
+
+/** Milliseconds to the server and back, or `null` without a connection. Call it about once a second. */
+export function askDelay(): number | null {
+  return useGame.getState().isReconnecting ? null : (delayMeter?.() ?? null);
 }
 
 /** E does the one thing that makes sense right now. The server checks it again. */

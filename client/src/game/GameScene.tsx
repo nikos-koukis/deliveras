@@ -2,13 +2,13 @@ import { DEFAULT_SCOOTER_COLOR } from '@deliveras/shared';
 import { PerformanceMonitor } from '@react-three/drei';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { Physics } from '@react-three/rapier';
-import { Suspense, use, useDeferredValue, useRef, useState, type JSX } from 'react';
+import { Suspense, use, useDeferredValue, useEffect, useRef, useState, type JSX } from 'react';
 import { ACESFilmicToneMapping } from 'three';
 import { prepareAudio } from '../audio/sounds.ts';
 import { el } from '../i18n/el.ts';
 import { Phase, useGame } from '../state/game-store.ts';
 import { finishLoading, LoadingStage, reportLoading, useLoading } from '../state/loading.ts';
-import { useSettings } from '../state/settings.ts';
+import { Quality, useSettings } from '../state/settings.ts';
 import { Daylight } from './atmosphere/Daylight.tsx';
 import { CameraRig } from './CameraRig.tsx';
 import { OrderZone } from './OrderZone.tsx';
@@ -25,7 +25,7 @@ import { Scooter } from './riders/Scooter.tsx';
 import { World } from './world/World.tsx';
 import { CarColliders } from './traffic/CarColliders.tsx';
 import { Cars } from './traffic/Cars.tsx';
-import { loadSurfaces } from './world/surfaces.ts';
+import { loadSurfaces, sharpenSurfaces } from './world/surfaces.ts';
 import { loadCity } from './world/world-data.ts';
 
 /** Physics runs first, so the camera and labels always see this frame's positions. */
@@ -90,6 +90,10 @@ export default function GameScene(): JSX.Element {
   const level = QUALITY_LEVELS[quality];
   const sharpest = Math.max(1, Math.min(level.maxPixelRatio, devicePixelRatio));
   const room = Math.max(0, sharpest - level.minPixelRatio);
+
+  useEffect(() => {
+    if (quality === Quality.High) void sharpenSurfaces();
+  }, [quality]);
 
   // The view over the whole city is heavier than any street. What it cost says nothing about the ride,
   // and what one level cost says nothing about the other, so each of them starts sharp.

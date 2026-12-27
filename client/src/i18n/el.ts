@@ -72,6 +72,10 @@ export const el = {
   deliveries: 'Παραδόσεις',
   online: 'Παίζουν τώρα',
   playing: (count: number): string => (count === 1 ? '1 παίζει τώρα' : `${count} παίζουν τώρα`),
+  frames: 'Καρέ/δευτ.',
+  delay: 'Σύνδεση',
+  delayMs: (ms: number | null): string => (ms === null ? '–' : `${ms} ms`),
+  framesShort: (count: number | null): string => `${count ?? '–'} καρέ`,
   nobodyPlays: 'Δεν παίζει κανείς τώρα. Κάνε εσύ την αρχή!',
 
   mute: 'Σίγαση στους ήχους του παιχνιδιού',

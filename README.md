@@ -38,6 +38,12 @@ Home Screen". The start form remembers the last name and colour.
 
 If the picture stutters, choose "Χαμηλά" under "Γραφικά" on the start screen; on a phone it is under "Ρυθμίσεις".
 "Υψηλά" is sharper, with shadows further out and lights that glow. Either way the resolution drops a little by itself when frames come late.
+Phones start on "Χαμηλά", which also has smaller photographs of the ground and the walls. "Υψηλά" gives them the same
+picture as a computer, and the choice is remembered.
+
+**Does it stutter?** Two numbers show why during the ride: pictures per second ("καρέ") and the milliseconds to the
+server and back. The one that is too bad turns red: under 30 "καρέ" it is the device, so try "Χαμηλά"; above 200 ms it
+is the connection or the server.
 
 ## Find an address
 

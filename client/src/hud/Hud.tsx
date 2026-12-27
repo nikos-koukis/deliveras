@@ -1,7 +1,9 @@
-import { Suspense, type JSX } from 'react';
+import { Suspense, useEffect, type JSX } from 'react';
 import { el } from '../i18n/el.ts';
 import { hasTouch } from '../input/touch.ts';
+import { askDelay } from '../net/game-connection.ts';
 import { useGame } from '../state/game-store.ts';
+import { watchSmoothness } from '../state/smoothness.ts';
 import { ActionPrompt } from './ActionPrompt.tsx';
 import { Compass } from './Compass.tsx';
 import { MicButton, Speakers } from './Microphone.tsx';
@@ -16,6 +18,7 @@ import { Wallet } from './Wallet.tsx';
  */
 export function Hud(): JSX.Element {
   const isReconnecting = useGame((state) => state.isReconnecting);
+  useEffect(() => watchSmoothness(askDelay), []);
   return (
     <div className="pointer-events-none absolute top-[env(safe-area-inset-top)] right-[env(safe-area-inset-right)] bottom-0 left-[env(safe-area-inset-left)] z-10 [container:hud/size] *:pointer-events-auto">
       <Compass />

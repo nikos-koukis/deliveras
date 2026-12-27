@@ -6,6 +6,7 @@ import { onTap } from '../input/touch.ts';
 import { honk, interact } from '../net/game-connection.ts';
 import { useGame } from '../state/game-store.ts';
 import { MicButton, Speakers } from './Microphone.tsx';
+import { SmoothnessPill } from './Smoothness.tsx';
 
 interface HoldButton {
   control: keyof DriveInput;
@@ -135,9 +136,11 @@ export function TouchControls(): JSX.Element {
       <div className="flex flex-col items-start gap-3 low:gap-2">
         <div className="flex flex-col items-start gap-1">
           <Speakers />
-          <p className="rounded bg-ink/70 px-2 py-1 text-xs font-semibold whitespace-nowrap text-white">
-            {el.playing(online)}
-          </p>
+          {/* In one line where there is room for it, which is always when the phone lies on its side. */}
+          <div className="flex flex-wrap gap-1 text-xs font-semibold whitespace-nowrap text-white">
+            <p className="rounded bg-ink/70 px-2 py-1">{el.playing(online)}</p>
+            <SmoothnessPill />
+          </div>
         </div>
         {/* Above the arrows, or next to them where the screen is too low for that. */}
         <div className="flex flex-col items-start gap-3 low:flex-row-reverse low:items-center low:gap-4">

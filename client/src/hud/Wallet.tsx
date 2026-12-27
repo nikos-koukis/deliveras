@@ -2,6 +2,7 @@ import { formatEuros } from '@deliveras/shared';
 import type { JSX } from 'react';
 import { el } from '../i18n/el.ts';
 import { useGame } from '../state/game-store.ts';
+import { SmoothnessRows } from './Smoothness.tsx';
 
 export function Wallet(): JSX.Element {
   const walletCents = useGame((state) => state.walletCents);
@@ -24,6 +25,7 @@ export function Wallet(): JSX.Element {
         <dt className="text-ink-soft">{el.online}</dt>
         <dd className="font-semibold tabular-nums">{online}</dd>
       </div>
+      <SmoothnessRows />
     </dl>
   );
 }
